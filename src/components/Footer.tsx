@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { useStore } from '../context/StoreContext';
+import { CORPORATE_FALLBACK, localizeCategory, UI_TEXT } from '../i18n';
 
 export function Footer() {
-  const { navigate, settings } = useStore();
+  const { navigate, settings, lang, setLang } = useStore();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [feedback, setFeedback] = useState('');
+
+  const t = UI_TEXT[lang];
+  const s = { ...CORPORATE_FALLBACK, ...(settings || {}) };
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,22 +24,27 @@ export function Footer() {
       const data = (await res.json()) as { message?: string; error?: string };
       if (res.ok) {
         setStatus('success');
-        setFeedback(data.message || 'Welcome to the world of GUTTIANS.');
+        setFeedback(
+          data.message ||
+            (lang === 'tr' ? 'GUTTIANS dünyasına hoş geldiniz.' : 'Welcome to the world of GUTTIANS.')
+        );
         setEmail('');
       } else {
         setStatus('error');
-        setFeedback(data.error || 'Please enter a valid email.');
+        setFeedback(
+          data.error || (lang === 'tr' ? 'Lütfen geçerli bir e-posta girin.' : 'Please enter a valid email.')
+        );
       }
     } catch {
       setStatus('error');
-      setFeedback('Unable to subscribe right now.');
+      setFeedback(lang === 'tr' ? 'Şu an kayıt yapılamıyor.' : 'Unable to subscribe right now.');
     }
   };
 
   return (
     <footer className="bg-[#171717] text-[#F5F2EC] border-t border-[#F5F2EC]/10">
       <div className="max-w-[1440px] mx-auto px-6 md:px-10 py-16 md:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-16 border-b border-[#F5F2EC]/15">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-14 border-b border-[#F5F2EC]/15">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-5">
             <div>
@@ -44,12 +53,10 @@ export function Footer() {
                 WHERE CIVILIZATION BEGINS.
               </p>
             </div>
-            <p className="text-sm text-[#F5F2EC]/75 max-w-sm leading-relaxed">
-              Contemporary luxury womenswear defined by architectural poise, quiet restraint, and timeless femininity.
-            </p>
+            <p className="text-sm text-[#F5F2EC]/75 max-w-sm leading-relaxed">{t.footer.desc}</p>
             <div className="pt-2">
               <p className="text-[11px] uppercase tracking-[0.18em] text-[#A99A88] mb-2">
-                Join the GUTTIANS World
+                {t.footer.joinTitle}
               </p>
               <form onSubmit={handleSubscribe} className="flex border-b border-[#F5F2EC]/30 pb-2 max-w-sm">
                 <input
@@ -57,8 +64,8 @@ export function Footer() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
-                  aria-label="Newsletter email address"
+                  placeholder={t.footer.emailPlaceholder}
+                  aria-label={t.footer.emailPlaceholder}
                   className="flex-1 bg-transparent text-sm text-[#F5F2EC] placeholder:text-[#F5F2EC]/45 focus:outline-none"
                 />
                 <button
@@ -66,15 +73,11 @@ export function Footer() {
                   disabled={status === 'submitting'}
                   className="text-xs uppercase tracking-[0.18em] text-[#F5F2EC] hover:text-[#A99A88] transition-colors cursor-pointer pl-3 whitespace-nowrap"
                 >
-                  {status === 'submitting' ? 'Joining...' : 'Join'}
+                  {status === 'submitting' ? t.footer.joining : t.footer.join}
                 </button>
               </form>
               {feedback && (
-                <p
-                  className={`mt-2 text-xs ${
-                    status === 'error' ? 'text-rose-300' : 'text-[#A99A88]'
-                  }`}
-                >
+                <p className={`mt-2 text-xs ${status === 'error' ? 'text-rose-300' : 'text-[#A99A88]'}`}>
                   {feedback}
                 </p>
               )}
@@ -83,7 +86,7 @@ export function Footer() {
 
           {/* Shop */}
           <div className="md:col-span-2">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">Shop</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">{t.footer.shop}</p>
             <ul className="space-y-2.5 text-sm text-[#F5F2EC]/80">
               {[
                 ['New Arrivals', '/collections?category=New+Arrivals'],
@@ -93,39 +96,39 @@ export function Footer() {
                 ['Knitwear', '/collections?category=Knitwear'],
                 ['Outerwear', '/collections?category=Outerwear'],
                 ['Collections', '/collections'],
-              ].map(([label, href]) => (
-                <li key={label}>
+              ].map(([key, href]) => (
+                <li key={key}>
                   <button
                     type="button"
                     onClick={() => navigate(href)}
-                    className="hover:text-[#F5F2EC] transition-colors cursor-pointer"
+                    className="hover:text-[#F5F2EC] transition-colors cursor-pointer text-left"
                   >
-                    {label}
+                    {key === 'Collections' ? t.nav.collections : localizeCategory(key, lang)}
                   </button>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Customer Care */}
+          {/* Customer Care & Policies */}
           <div className="md:col-span-2">
             <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">
-              Customer Care
+              {t.footer.customerCare}
             </p>
             <ul className="space-y-2.5 text-sm text-[#F5F2EC]/80">
               {[
-                ['Contact Us', '/contact'],
-                ['Shipping', '/shipping'],
-                ['Returns & Exchanges', '/returns'],
-                ['Size Guide', '/size-guide'],
-                ['FAQs', '/faq'],
-                ['Accessibility', '/accessibility'],
+                [lang === 'tr' ? 'İletişim Bilgileri' : 'Contact Us', '/contact'],
+                [lang === 'tr' ? 'Teslimat ve Kargo Koşulları' : 'Delivery & Shipping', '/shipping'],
+                [lang === 'tr' ? 'İptal, İade ve Geri Ödeme' : 'Cancellation & Returns', '/returns'],
+                [lang === 'tr' ? 'Beden Rehberi' : 'Size Guide', '/size-guide'],
+                [lang === 'tr' ? 'Sıkça Sorulan Sorular' : 'FAQs', '/faq'],
+                [lang === 'tr' ? 'Erişilebilirlik' : 'Accessibility', '/accessibility'],
               ].map(([label, href]) => (
-                <li key={label}>
+                <li key={href}>
                   <button
                     type="button"
                     onClick={() => navigate(href)}
-                    className="hover:text-[#F5F2EC] transition-colors cursor-pointer"
+                    className="hover:text-[#F5F2EC] transition-colors cursor-pointer text-left"
                   >
                     {label}
                   </button>
@@ -134,21 +137,25 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* About */}
+          {/* Company & Legal */}
           <div className="md:col-span-2">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">About</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">
+              {t.footer.corporate}
+            </p>
             <ul className="space-y-2.5 text-sm text-[#F5F2EC]/80">
               {[
-                ['Our Story', '/about'],
-                ['Our Philosophy', '/about'],
-                ['Client Account', '/account'],
-                ['Administration Studio', '/admin'],
+                [lang === 'tr' ? 'Firma ve Adres Bilgileri' : 'Company & Legal Info', '/company-info'],
+                [lang === 'tr' ? 'Mesafeli Satış Sözleşmesi' : 'Distance Sales Agreement', '/distance-sales-agreement'],
+                [lang === 'tr' ? 'Satış Politikaları & Şartlar' : 'Terms & Sales Policies', '/terms'],
+                [lang === 'tr' ? 'Gizlilik Politikası' : 'Privacy Policy', '/privacy'],
+                [lang === 'tr' ? 'Hikâyemiz' : 'Our Story', '/about'],
+                [lang === 'tr' ? 'Müşteri Hesabı' : 'Client Account', '/account'],
               ].map(([label, href]) => (
-                <li key={label}>
+                <li key={href}>
                   <button
                     type="button"
                     onClick={() => navigate(href)}
-                    className="hover:text-[#F5F2EC] transition-colors cursor-pointer"
+                    className="hover:text-[#F5F2EC] transition-colors cursor-pointer text-left"
                   >
                     {label}
                   </button>
@@ -157,13 +164,15 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Follow Us */}
+          {/* Direct Contact & Social */}
           <div className="md:col-span-2">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">Follow Us</p>
-            <ul className="space-y-2.5 text-sm text-[#F5F2EC]/80">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">
+              {t.footer.followUs}
+            </p>
+            <ul className="space-y-2 text-sm text-[#F5F2EC]/80">
               <li>
                 <a
-                  href="https://www.instagram.com"
+                  href={s.instagramUrl || 'https://www.instagram.com/guttians/'}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-[#F5F2EC] transition-colors"
@@ -173,17 +182,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="https://www.pinterest.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#F5F2EC] transition-colors"
-                >
-                  Pinterest
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.tiktok.com"
+                  href={s.tiktokUrl || 'https://www.tiktok.com/@guttians'}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-[#F5F2EC] transition-colors"
@@ -191,41 +190,115 @@ export function Footer() {
                   TikTok
                 </a>
               </li>
+              <li>
+                <a
+                  href={s.linkedinUrl || 'https://uk.linkedin.com/in/guttians-ltd-31a662298'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-[#F5F2EC] transition-colors"
+                >
+                  LinkedIn
+                </a>
+              </li>
             </ul>
-            {settings && (
-              <p className="mt-6 text-xs text-[#F5F2EC]/55 leading-relaxed">
-                {settings.supportEmail}
+
+            <div className="mt-6 space-y-1.5 text-xs text-[#F5F2EC]/70 leading-relaxed">
+              <p className="text-[#F5F2EC]/90">{s.supportEmail}</p>
+              <p>+90 545 850 33 96</p>
+              <p>+44 7846 861639</p>
+              <p className="text-[#A99A88]">
+                {lang === 'tr' ? 'Pazartesi – Pazar: 7/24 Açık' : 'Monday – Sunday: 24/7'}
               </p>
-            )}
+            </div>
           </div>
         </div>
 
-        {/* Bottom Legal & Market Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#F5F2EC]/60">
-          <div className="flex flex-wrap items-center gap-4">
-            <span>© {new Date().getFullYear()} GUTTIANS. All rights reserved.</span>
+        {/* Official Corporate Registry Bar (Visible Across All Pages) */}
+        <div className="py-5 border-b border-[#F5F2EC]/10 text-[11px] text-[#F5F2EC]/60 leading-relaxed flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <p>
+              <span className="text-[#A99A88] uppercase tracking-[0.14em] mr-2">
+                {lang === 'tr' ? 'Resmi Firma:' : 'Legal Entity:'}
+              </span>
+              <span className="text-[#F5F2EC]/85">{s.companyName}</span>
+              <span className="mx-2 opacity-40">·</span>
+              <span>
+                {t.footer.taxLabel}: {s.taxOffice} / {s.taxNumber}
+              </span>
+            </p>
+            <p>
+              <span className="text-[#A99A88] uppercase tracking-[0.14em] mr-2">
+                {lang === 'tr' ? 'Adres:' : 'Address:'}
+              </span>
+              <span>{s.studioAddress}</span>
+            </p>
+          </div>
+
+          <div className="text-[11px] text-[#F5F2EC]/65 space-y-1 lg:text-right">
+            <p>
+              <span className="text-[#A99A88] uppercase tracking-[0.14em] mr-1.5">US:</span>
+              USPS, DHL Express
+              <span className="mx-2 opacity-40">|</span>
+              <span className="text-[#A99A88] uppercase tracking-[0.14em] mr-1.5">TR:</span>
+              HEPSİJET, SÜRAT KARGO, DHL eCommerce, Yurtiçi Kargo, UPS Express Kargo
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom Legal & Language Bar */}
+        <div className="pt-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#F5F2EC]/60">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span>
+              © {new Date().getFullYear()} {s.companyName} — GUTTIANS. {t.footer.rights}
+            </span>
             <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={() => navigate('/privacy')}
               className="hover:text-[#F5F2EC] transition-colors cursor-pointer"
             >
-              Privacy Policy
+              {lang === 'tr' ? 'Gizlilik Politikası' : 'Privacy Policy'}
             </button>
             <span aria-hidden="true">·</span>
             <button
               type="button"
-              onClick={() => navigate('/terms')}
+              onClick={() => navigate('/distance-sales-agreement')}
               className="hover:text-[#F5F2EC] transition-colors cursor-pointer"
             >
-              Terms & Conditions
+              {lang === 'tr' ? 'Mesafeli Satış Sözleşmesi' : 'Distance Sales Agreement'}
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => navigate('/returns')}
+              className="hover:text-[#F5F2EC] transition-colors cursor-pointer"
+            >
+              {lang === 'tr' ? 'İptal & İade' : 'Returns & Refunds'}
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span>Market: United States</span>
-            <span aria-hidden="true">·</span>
-            <span>Currency: USD ($)</span>
+          <div className="flex items-center gap-4">
+            <span>{t.footer.marketCurrency}</span>
+            <div className="flex border border-[#F5F2EC]/25 text-[10px] tracking-[0.16em] uppercase">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2 py-0.5 cursor-pointer ${
+                  lang === 'en' ? 'bg-[#F5F2EC] text-[#171717]' : 'text-[#F5F2EC]/70 hover:text-[#F5F2EC]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('tr')}
+                className={`px-2 py-0.5 cursor-pointer ${
+                  lang === 'tr' ? 'bg-[#F5F2EC] text-[#171717]' : 'text-[#F5F2EC]/70 hover:text-[#F5F2EC]'
+                }`}
+              >
+                TR
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage, formatUSD } from './EditorialImage';
+import { localizeCategory, UI_TEXT } from '../i18n';
 
 const SUGGESTED_TERMS = ['Silk Dress', 'Wool Coat', 'Cashmere', 'Matching Sets', 'Eveningwear'];
 
@@ -15,10 +16,12 @@ export function SearchOverlay() {
     recentSearches,
     addRecentSearch,
     navigate,
+    lang,
   } = useStore();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const prefersReduced = useReducedMotion();
+  const t = UI_TEXT[lang].search;
 
   useEffect(() => {
     if (searchOpen) {
@@ -104,7 +107,7 @@ export function SearchOverlay() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search dresses, tailoring, silk, cashmere..."
+                    placeholder={t.placeholder}
                     className="w-full bg-transparent font-editorial text-2xl md:text-4xl text-[#171717] placeholder:text-[#34312E]/35 focus:outline-none"
                   />
                 </form>
@@ -126,7 +129,7 @@ export function SearchOverlay() {
                   {recentSearches.length > 0 && (
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">
-                        Recent Searches
+                        {t.recent}
                       </p>
                       <div className="flex flex-wrap gap-x-5 gap-y-2">
                         {recentSearches.map((term) => (
@@ -145,7 +148,7 @@ export function SearchOverlay() {
 
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">
-                      Suggested Searches
+                      {t.suggested}
                     </p>
                     <ul className="space-y-2">
                       {SUGGESTED_TERMS.map((term) => (
@@ -166,7 +169,7 @@ export function SearchOverlay() {
 
                 <div className="md:col-span-8">
                   <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">
-                    Popular Categories
+                    {t.popularCategories}
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     {categories.slice(0, 6).map((cat) => (
@@ -186,7 +189,7 @@ export function SearchOverlay() {
                           imgClassName="group-hover:scale-105"
                         />
                         <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[#171717]">
-                          {cat.name}
+                          {localizeCategory(cat.name, lang)}
                         </p>
                       </button>
                     ))}
@@ -195,12 +198,8 @@ export function SearchOverlay() {
               </div>
             ) : results.length === 0 ? (
               <div className="py-20 text-center max-w-md mx-auto">
-                <h3 className="font-editorial text-3xl text-[#171717] mb-3">
-                  No pieces matched “{query}”
-                </h3>
-                <p className="text-sm text-[#34312E]/75 mb-8">
-                  Try searching by silhouette, fabric such as silk or wool, or browse all collections.
-                </p>
+                <h3 className="font-editorial text-3xl text-[#171717] mb-3">{t.noMatch(query)}</h3>
+                <p className="text-sm text-[#34312E]/75 mb-8">{t.noMatchDesc}</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -209,21 +208,21 @@ export function SearchOverlay() {
                   }}
                   className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] cursor-pointer"
                 >
-                  View All Pieces
+                  {t.viewAll}
                 </button>
               </div>
             ) : (
               <div className="py-8">
                 <div className="flex items-center justify-between mb-6">
                   <p className="text-xs uppercase tracking-[0.16em] text-[#34312E]/70 tabular-nums">
-                    {results.length} {results.length === 1 ? 'result' : 'results'} found
+                    {t.resultsFound(results.length)}
                   </p>
                   <button
                     type="button"
                     onClick={openSearchResultsPage}
                     className="text-xs uppercase tracking-[0.16em] text-[#171717] underline underline-offset-4 cursor-pointer"
                   >
-                    Filter All Results
+                    {t.filterAll}
                   </button>
                 </div>
 

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import { Pool } from 'pg';
 import type {
   CategoryItem,
   CollectionItem,
@@ -40,6 +41,17 @@ const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 const UPLOADS_DIR = path.resolve(__dirname, 'public', 'uploads');
+const DATABASE_URL = process.env.DATABASE_URL?.trim() || '';
+
+const pgPool: Pool | null = DATABASE_URL
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      ssl:
+        DATABASE_URL.includes('localhost') || DATABASE_URL.includes('127.0.0.1')
+          ? false
+          : { rejectUnauthorized: false },
+    })
+  : null;
 
 const TOKEN_SECRET =
   process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
@@ -100,46 +112,140 @@ function createInitialStore(): StoreDatabase {
   };
 }
 
-function loadStore(): StoreDatabase {
+function normalizeParsedStore(parsed: Partial<StoreDatabase>): StoreDatabase {
+  const defaults = createInitialStore();
+  const parsedSettings = parsed.settings;
+  const isOldPlaceholderSettings =
+    !parsedSettings ||
+    parsedSettings.supportEmail === 'clientcare@guttians.com' ||
+    parsedSettings.studioAddress?.includes('Configure Studio Address');
+  const mergedSettings: StoreSettings = isOldPlaceholderSettings
+    ? {
+        ...defaults.settings,
+        standardShippingRate: parsedSettings?.standardShippingRate ?? defaults.settings.standardShippingRate,
+        expressShippingRate: parsedSettings?.expressShippingRate ?? defaults.settings.expressShippingRate,
+      }
+    : { ...defaults.settings, ...parsedSettings };
+
+  const mergedPages: Record<string, CustomerServicePageCMS> = { ...defaults.pages };
+  if (parsed.pages) {
+    for (const [slug, pageObj] of Object.entries(parsed.pages)) {
+      const isPlaceholderNotice =
+        typeof pageObj?.notice === 'string' &&
+        (pageObj.notice.startsWith('Operational Note:') || pageObj.notice.startsWith('Legal Review Notice:'));
+      if (!isPlaceholderNotice && pageObj) {
+        mergedPages[slug] = pageObj;
+      }
+    }
+  }
+
+  return {
+    products: Array.isArray(parsed.products) ? parsed.products : defaults.products,
+    categories: Array.isArray(parsed.categories) ? parsed.categories : defaults.categories,
+    collections: Array.isArray(parsed.collections) ? parsed.collections : defaults.collections,
+    homepage: parsed.homepage ?? defaults.homepage,
+    pages: mergedPages,
+    discounts: Array.isArray(parsed.discounts) ? parsed.discounts : defaults.discounts,
+    orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+    customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+    newsletter: Array.isArray(parsed.newsletter) ? parsed.newsletter : [],
+    inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : [],
+    settings: mergedSettings,
+    adminCredential: parsed.adminCredential ?? null,
+  };
+}
+
+function loadStoreFromDisk(): StoreDatabase {
   ensureDirs();
   if (!fs.existsSync(STORE_FILE)) {
     const seeded = createInitialStore();
-    saveStore(seeded);
+    writeStoreFile(seeded);
     return seeded;
   }
   try {
     const raw = fs.readFileSync(STORE_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<StoreDatabase>;
-    const defaults = createInitialStore();
-    return {
-      products: Array.isArray(parsed.products) ? parsed.products : defaults.products,
-      categories: Array.isArray(parsed.categories) ? parsed.categories : defaults.categories,
-      collections: Array.isArray(parsed.collections) ? parsed.collections : defaults.collections,
-      homepage: parsed.homepage ?? defaults.homepage,
-      pages: parsed.pages ?? defaults.pages,
-      discounts: Array.isArray(parsed.discounts) ? parsed.discounts : defaults.discounts,
-      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-      customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-      newsletter: Array.isArray(parsed.newsletter) ? parsed.newsletter : [],
-      inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : [],
-      settings: parsed.settings ?? defaults.settings,
-      adminCredential: parsed.adminCredential ?? null,
-    };
+    return normalizeParsedStore(parsed);
   } catch {
     const seeded = createInitialStore();
-    saveStore(seeded);
+    writeStoreFile(seeded);
     return seeded;
   }
 }
 
-function saveStore(db: StoreDatabase): void {
+function writeStoreFile(database: StoreDatabase): void {
   ensureDirs();
   const tmpFile = `${STORE_FILE}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf8');
+  fs.writeFileSync(tmpFile, JSON.stringify(database, null, 2), 'utf8');
   fs.renameSync(tmpFile, STORE_FILE);
 }
 
-let db: StoreDatabase = loadStore();
+let pgPersistQueue: Promise<void> = Promise.resolve();
+
+function saveStore(database: StoreDatabase): void {
+  writeStoreFile(database);
+  if (pgPool) {
+    const snapshot = JSON.stringify(database);
+    pgPersistQueue = pgPersistQueue
+      .then(async () => {
+        await pgPool.query(
+          `INSERT INTO guttians_store (id, payload, updated_at)
+           VALUES ('main', $1::jsonb, NOW())
+           ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()`,
+          [snapshot]
+        );
+      })
+      .catch((err) => {
+        console.error('Failed to persist store snapshot to PostgreSQL:', err);
+      });
+  }
+}
+
+async function initStore(): Promise<StoreDatabase> {
+  const diskStore = loadStoreFromDisk();
+  if (!pgPool) return diskStore;
+
+  try {
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS guttians_store (
+        id TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS guttians_uploads (
+        filename TEXT PRIMARY KEY,
+        mime TEXT NOT NULL,
+        data_base64 TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    const existing = await pgPool.query<{ payload: Partial<StoreDatabase> }>(
+      `SELECT payload FROM guttians_store WHERE id = 'main' LIMIT 1`
+    );
+
+    if (existing.rows.length > 0 && existing.rows[0]?.payload) {
+      const normalized = normalizeParsedStore(existing.rows[0].payload);
+      writeStoreFile(normalized);
+      return normalized;
+    }
+
+    await pgPool.query(
+      `INSERT INTO guttians_store (id, payload, updated_at)
+       VALUES ('main', $1::jsonb, NOW())
+       ON CONFLICT (id) DO NOTHING`,
+      [JSON.stringify(diskStore)]
+    );
+    return diskStore;
+  } catch (err) {
+    console.error('PostgreSQL initialization failed, falling back to local JSON store:', err);
+    return diskStore;
+  }
+}
+
+let db: StoreDatabase = createInitialStore();
 
 // Crypto helpers
 function hashPassword(password: string, existingSalt?: string): { hash: string; salt: string } {
@@ -227,6 +333,9 @@ function sanitizeUrl(url: unknown): string {
   const trimmed = url.trim();
   if (!trimmed) return '';
   if (trimmed.startsWith('/')) return trimmed;
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed) && trimmed.length <= 7_500_000) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -248,6 +357,18 @@ function slugify(input: string): string {
 
 function isValidEmail(email: unknown): email is string {
   return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function parseUsdAmount(value: unknown): number {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : NaN;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.trim().replace(/\s+/g, '').replace(',', '.');
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : NaN;
+  }
+  return NaN;
 }
 
 function escapeXml(str: string): string {
@@ -288,10 +409,47 @@ function getPaytrConfig() {
 async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '8mb' }));
+  app.use(express.json({ limit: '25mb' }));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
-  // Serve uploaded images safely
+  // Serve uploaded images safely (disk cache first, fallback to PostgreSQL if configured)
+  app.get('/uploads/:filename', async (req, res, next) => {
+    const filename = path.basename(req.params.filename || '');
+    if (!filename || !/^[a-zA-Z0-9._-]+$/.test(filename)) {
+      res.status(400).send('Invalid filename');
+      return;
+    }
+    const resolved = path.resolve(UPLOADS_DIR, filename);
+    if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).send('Invalid path');
+      return;
+    }
+    if (fs.existsSync(resolved)) {
+      next();
+      return;
+    }
+    if (pgPool) {
+      try {
+        const result = await pgPool.query<{ mime: string; data_base64: string }>(
+          `SELECT mime, data_base64 FROM guttians_uploads WHERE filename = $1 LIMIT 1`,
+          [filename]
+        );
+        const row = result.rows[0];
+        if (row) {
+          const buffer = Buffer.from(row.data_base64, 'base64');
+          ensureDirs();
+          fs.writeFileSync(resolved, buffer);
+          res.setHeader('Content-Type', row.mime);
+          res.setHeader('Cache-Control', 'public, max-age=31536000');
+          res.send(buffer);
+          return;
+        }
+      } catch {
+        // fall through to 404
+      }
+    }
+    res.status(404).send('Image not found');
+  });
   app.use('/uploads', express.static(UPLOADS_DIR));
 
   // Healthcheck
@@ -532,6 +690,8 @@ async function createApp() {
       });
     }
 
+    subtotal = Math.round(subtotal * 100) / 100;
+
     let discountAmount = 0;
     let appliedCode: string | undefined;
     if (discountCodeInput) {
@@ -540,14 +700,14 @@ async function createApp() {
         appliedCode = foundDiscount.code;
         discountAmount =
           foundDiscount.type === 'percentage'
-            ? Math.round((subtotal * foundDiscount.value) / 100)
-            : Math.min(subtotal, foundDiscount.value);
+            ? Math.round(subtotal * foundDiscount.value) / 100
+            : Math.min(subtotal, Math.round(foundDiscount.value * 100) / 100);
       }
     }
 
     const shippingCost =
       shippingMethod === 'express' ? db.settings.expressShippingRate : db.settings.standardShippingRate;
-    const totalUsd = Math.max(1, subtotal - discountAmount + shippingCost);
+    const totalUsd = Math.max(0.5, Math.round((subtotal - discountAmount + shippingCost) * 100) / 100);
 
     if (!paytr.configured) {
       res.status(503).json({
@@ -838,13 +998,118 @@ async function createApp() {
       inquiries: db.inquiries,
       settings: db.settings,
       stripeConfigured: getPaytrConfig().configured,
+      persistentDatabase: Boolean(pgPool),
     });
+  });
+
+  // Full store JSON backup export (includes uploaded images inline as base64)
+  app.get('/api/admin/export-backup', requireAdmin, async (_req, res) => {
+    const uploadsMap: Record<string, { mime: string; base64: string }> = {};
+    const collectFile = async (imgPath: string) => {
+      if (!imgPath.startsWith('/uploads/')) return;
+      const fname = path.basename(imgPath);
+      if (uploadsMap[fname]) return;
+      const diskPath = path.resolve(UPLOADS_DIR, fname);
+      const ext = path.extname(fname).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+      if (fs.existsSync(diskPath)) {
+        uploadsMap[fname] = { mime, base64: fs.readFileSync(diskPath).toString('base64') };
+        return;
+      }
+      if (pgPool) {
+        try {
+          const r = await pgPool.query<{ mime: string; data_base64: string }>(
+            `SELECT mime, data_base64 FROM guttians_uploads WHERE filename = $1 LIMIT 1`,
+            [fname]
+          );
+          if (r.rows[0]) {
+            uploadsMap[fname] = { mime: r.rows[0].mime, base64: r.rows[0].data_base64 };
+          }
+        } catch {
+          // ignore missing upload
+        }
+      }
+    };
+
+    for (const prod of db.products) {
+      for (const img of prod.images || []) {
+        await collectFile(img);
+      }
+    }
+
+    res.json({
+      exportedAt: new Date().toISOString(),
+      version: 1,
+      products: db.products,
+      categories: db.categories,
+      collections: db.collections,
+      discounts: db.discounts,
+      homepage: db.homepage,
+      pages: db.pages,
+      settings: db.settings,
+      uploads: uploadsMap,
+    });
+  });
+
+  // Restore store JSON backup (restores uploaded images to disk + PostgreSQL + store state)
+  app.post('/api/admin/import-backup', requireAdmin, async (req, res) => {
+    const payload = req.body as {
+      products?: Product[];
+      categories?: CategoryItem[];
+      collections?: CollectionItem[];
+      discounts?: DiscountCode[];
+      homepage?: HomepageCMS;
+      pages?: Record<string, CustomerServicePageCMS>;
+      settings?: StoreSettings;
+      uploads?: Record<string, { mime?: string; base64?: string }>;
+    };
+
+    if (!payload || !Array.isArray(payload.products)) {
+      res.status(400).json({ error: 'Invalid backup file: products array is required.' });
+      return;
+    }
+
+    ensureDirs();
+    if (payload.uploads && typeof payload.uploads === 'object') {
+      for (const [rawName, fileObj] of Object.entries(payload.uploads)) {
+        const fname = path.basename(rawName);
+        if (!fname || !/^[a-zA-Z0-9._-]+$/.test(fname)) continue;
+        if (!fileObj?.base64 || typeof fileObj.base64 !== 'string') continue;
+        const mime =
+          fileObj.mime === 'image/png' || fileObj.mime === 'image/webp' ? fileObj.mime : 'image/jpeg';
+        const resolved = path.resolve(UPLOADS_DIR, fname);
+        if (!resolved.startsWith(UPLOADS_DIR + path.sep)) continue;
+        const buffer = Buffer.from(fileObj.base64, 'base64');
+        fs.writeFileSync(resolved, buffer);
+        if (pgPool) {
+          await pgPool
+            .query(
+              `INSERT INTO guttians_uploads (filename, mime, data_base64)
+               VALUES ($1, $2, $3)
+               ON CONFLICT (filename) DO UPDATE SET mime = EXCLUDED.mime, data_base64 = EXCLUDED.data_base64`,
+              [fname, mime, fileObj.base64]
+            )
+            .catch(() => {});
+        }
+      }
+    }
+
+    db.products = payload.products;
+    if (Array.isArray(payload.categories)) db.categories = payload.categories;
+    if (Array.isArray(payload.collections)) db.collections = payload.collections;
+    if (Array.isArray(payload.discounts)) db.discounts = payload.discounts;
+    if (payload.homepage) db.homepage = payload.homepage;
+    if (payload.pages) db.pages = { ...db.pages, ...payload.pages };
+    if (payload.settings) db.settings = { ...db.settings, ...payload.settings };
+
+    saveStore(db);
+    res.json({ ok: true, restoredProducts: db.products.length });
   });
 
   app.post('/api/admin/products', requireAdmin, (req, res) => {
     const body = req.body;
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
-    const price = Number(body?.price);
+    const price = parseUsdAmount(body?.price);
     if (!name || !Number.isFinite(price) || price <= 0) {
       res.status(400).json({ error: 'Product name and positive USD price are required.' });
       return;
@@ -861,7 +1126,7 @@ async function createApp() {
       id: `prod_${crypto.randomBytes(5).toString('hex')}`,
       slug: body.slug ? slugify(String(body.slug)) : `${slugify(name)}-${crypto.randomBytes(2).toString('hex')}`,
       name,
-      price: Math.round(price),
+      price,
       category: String(body.category || 'Dresses'),
       subcategory: String(body.subcategory || body.category || 'Dresses'),
       collection: String(body.collection || 'Civilization I'),
@@ -907,11 +1172,12 @@ async function createApp() {
       stockBySize[s] = qty;
       totalStock += qty;
     }
+    const parsedPrice = parseUsdAmount(body.price);
     const updated: Product = {
       ...existing,
       name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : existing.name,
       slug: typeof body.slug === 'string' && body.slug.trim() ? slugify(body.slug) : existing.slug,
-      price: Number.isFinite(Number(body.price)) && Number(body.price) > 0 ? Math.round(Number(body.price)) : existing.price,
+      price: Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : existing.price,
       category: typeof body.category === 'string' ? body.category : existing.category,
       subcategory: typeof body.subcategory === 'string' ? body.subcategory : existing.subcategory,
       collection: typeof body.collection === 'string' ? body.collection : existing.collection,
@@ -1065,8 +1331,8 @@ async function createApp() {
     res.json({ inquiry: inq });
   });
 
-  // Safe image upload inside public/uploads/
-  app.post('/api/admin/upload', requireAdmin, (req, res) => {
+  // Safe image upload inside public/uploads/ (and PostgreSQL if configured)
+  app.post('/api/admin/upload', requireAdmin, async (req, res) => {
     const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
     const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
     if (!match) {
@@ -1074,7 +1340,8 @@ async function createApp() {
       return;
     }
     const mime = match[1];
-    const buffer = Buffer.from(match[2], 'base64');
+    const base64Data = match[2];
+    const buffer = Buffer.from(base64Data, 'base64');
     if (buffer.length > 5 * 1024 * 1024) {
       res.status(413).json({ error: 'Image must be 5MB or smaller.' });
       return;
@@ -1088,6 +1355,16 @@ async function createApp() {
     }
     ensureDirs();
     fs.writeFileSync(resolved, buffer);
+    if (pgPool) {
+      await pgPool
+        .query(
+          `INSERT INTO guttians_uploads (filename, mime, data_base64)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (filename) DO UPDATE SET mime = EXCLUDED.mime, data_base64 = EXCLUDED.data_base64`,
+          [fileName, mime, base64Data]
+        )
+        .catch((err) => console.error('Upload DB persist error:', err));
+    }
     res.status(201).json({ url: `/uploads/${fileName}` });
   });
 
@@ -1105,10 +1382,12 @@ async function createApp() {
       '/',
       '/collections',
       '/about',
+      '/company-info',
       '/contact',
       '/faq',
       '/shipping',
       '/returns',
+      '/distance-sales-agreement',
       '/size-guide',
       '/privacy',
       '/terms',
@@ -1149,8 +1428,12 @@ ${urls
     app.use(vite.middlewares);
   }
 
+  db = await initStore();
+
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GUTTIANS server listening on http://0.0.0.0:${PORT}`);
+    console.log(
+      `GUTTIANS server listening on http://0.0.0.0:${PORT} (storage: ${pgPool ? 'PostgreSQL + local JSON' : 'local JSON'})`
+    );
   });
 }
 

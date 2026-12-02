@@ -3,6 +3,7 @@ import { AlertCircle, Lock, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage, formatUSD } from '../components/EditorialImage';
 import type { DiscountCode } from '../types';
+import { UI_TEXT } from '../i18n';
 
 const US_STATES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL',
@@ -13,12 +14,14 @@ const US_STATES = [
 ];
 
 export function CheckoutPage() {
-  const { cart, cartSubtotal, navigate, searchParams, settings } = useStore();
+  const { cart, cartSubtotal, navigate, searchParams, settings, lang } = useStore();
+  const t = UI_TEXT[lang].checkout;
   const [paytrConfigured, setPaytrConfigured] = useState<boolean | null>(null);
   const [shippingMethod, setShippingMethod] = useState<'standard' | 'express'>('standard');
   const [discountInput, setDiscountInput] = useState('');
   const [appliedDiscount, setAppliedDiscount] = useState<DiscountCode | null>(null);
   const [discountError, setDiscountError] = useState('');
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [paytrIframeUrl, setPaytrIframeUrl] = useState<string | null>(null);
   const [createdOrderNumber, setCreatedOrderNumber] = useState<string | null>(null);
@@ -53,11 +56,11 @@ export function CheckoutPage() {
 
   const discountAmount = appliedDiscount
     ? appliedDiscount.type === 'percentage'
-      ? Math.round((cartSubtotal * appliedDiscount.value) / 100)
+      ? Math.round(cartSubtotal * appliedDiscount.value) / 100
       : Math.min(cartSubtotal, appliedDiscount.value)
     : 0;
 
-  const estimatedTotal = Math.max(0, cartSubtotal - discountAmount + shippingCost);
+  const estimatedTotal = Math.max(0, Math.round((cartSubtotal - discountAmount + shippingCost) * 100) / 100);
 
   const handleApplyDiscount = async () => {
     setDiscountError('');
@@ -84,8 +87,17 @@ export function CheckoutPage() {
     e.preventDefault();
     setErrorMsg('');
 
+    if (!acceptedPolicies) {
+      setErrorMsg(t.agreeError);
+      return;
+    }
+
     if (!/^\d{5}(-\d{4})?$/.test(form.zip.trim())) {
-      setErrorMsg('Please enter a valid 5-digit or 9-digit United States ZIP code.');
+      setErrorMsg(
+        lang === 'tr'
+          ? 'Lütfen geçerli bir 5 veya 9 haneli ABD posta kodu (ZIP) girin.'
+          : 'Please enter a valid 5-digit or 9-digit United States ZIP code.'
+      );
       return;
     }
 
@@ -127,16 +139,14 @@ export function CheckoutPage() {
   if (cart.length === 0) {
     return (
       <div className="pt-32 pb-28 text-center px-6 bg-[#F5F2EC] min-h-[75vh]">
-        <h1 className="font-editorial text-4xl text-[#171717] mb-3">Your Shopping Bag is Empty</h1>
-        <p className="text-sm text-[#34312E]/75 mb-8">
-          Add pieces from our collections before proceeding to checkout.
-        </p>
+        <h1 className="font-editorial text-4xl text-[#171717] mb-3">{t.emptyTitle}</h1>
+        <p className="text-sm text-[#34312E]/75 mb-8">{t.emptySub}</p>
         <button
           type="button"
           onClick={() => navigate('/collections')}
           className="px-8 py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
         >
-          Explore Collection
+          {t.explore}
         </button>
       </div>
     );
@@ -148,13 +158,13 @@ export function CheckoutPage() {
         <div className="mb-10 pb-6 border-b border-[#171717]/10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
-              United States Checkout · USD
+              {t.marketSubtitle}
             </p>
-            <h1 className="font-editorial text-4xl md:text-5xl text-[#171717]">Checkout</h1>
+            <h1 className="font-editorial text-4xl md:text-5xl text-[#171717]">{t.title}</h1>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#34312E]/80">
             <Lock className="w-3.5 h-3.5" />
-            <span>Protected by PayTR Secure Payment iFrame</span>
+            <span>{t.protectedBy}</span>
           </div>
         </div>
 
@@ -197,7 +207,7 @@ export function CheckoutPage() {
                 onClick={() => setPaytrIframeUrl(null)}
                 className="text-xs uppercase tracking-[0.16em] underline cursor-pointer"
               >
-                Edit Shipping Details
+                {t.editShipping}
               </button>
             </div>
             <iframe
@@ -212,14 +222,12 @@ export function CheckoutPage() {
             {/* Left Shipping & Payment Form */}
             <form onSubmit={handleCheckoutSubmit} className="lg:col-span-7 space-y-8">
               <section className="space-y-5">
-                <h2 className="font-editorial text-2xl text-[#171717]">
-                  1. Client & Shipping Address (United States)
-                </h2>
+                <h2 className="font-editorial text-2xl text-[#171717]">{t.shippingHeader}</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      First Name *
+                      {t.firstName}
                     </label>
                     <input
                       required
@@ -231,7 +239,7 @@ export function CheckoutPage() {
                   </div>
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      Last Name *
+                      {t.lastName}
                     </label>
                     <input
                       required
@@ -246,7 +254,7 @@ export function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      Email *
+                      {t.email}
                     </label>
                     <input
                       required
@@ -258,7 +266,7 @@ export function CheckoutPage() {
                   </div>
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      Phone *
+                      {t.phone}
                     </label>
                     <input
                       required
@@ -273,7 +281,7 @@ export function CheckoutPage() {
 
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                    Street Address *
+                    {t.street}
                   </label>
                   <input
                     required
@@ -286,7 +294,7 @@ export function CheckoutPage() {
 
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                    Apartment / Suite (Optional)
+                    {t.apartment}
                   </label>
                   <input
                     type="text"
@@ -299,7 +307,7 @@ export function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      City *
+                      {t.city}
                     </label>
                     <input
                       required
@@ -311,7 +319,7 @@ export function CheckoutPage() {
                   </div>
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      State *
+                      {t.state}
                     </label>
                     <select
                       value={form.state}
@@ -327,7 +335,7 @@ export function CheckoutPage() {
                   </div>
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.16em] mb-1.5">
-                      ZIP Code *
+                      {t.zip}
                     </label>
                     <input
                       required
@@ -342,7 +350,7 @@ export function CheckoutPage() {
               </section>
 
               <section className="space-y-4 pt-6 border-t border-[#171717]/10">
-                <h2 className="font-editorial text-2xl text-[#171717]">2. Shipping Selection</h2>
+                <h2 className="font-editorial text-2xl text-[#171717]">{t.shippingMethodHeader}</h2>
                 <div className="space-y-3">
                   <label
                     className={`flex items-center justify-between p-4 border cursor-pointer transition-colors ${
@@ -360,8 +368,8 @@ export function CheckoutPage() {
                         className="accent-[#171717]"
                       />
                       <div>
-                        <p className="text-sm font-medium text-[#171717]">US Standard Ground Shipping</p>
-                        <p className="text-xs text-[#34312E]/75">Insured domestic delivery</p>
+                        <p className="text-sm font-medium text-[#171717]">{t.standardTitle}</p>
+                        <p className="text-xs text-[#34312E]/75">{t.standardSub}</p>
                       </div>
                     </div>
                     <span className="text-sm tabular-nums text-[#171717]">{formatUSD(standardRate)}</span>
@@ -383,8 +391,8 @@ export function CheckoutPage() {
                         className="accent-[#171717]"
                       />
                       <div>
-                        <p className="text-sm font-medium text-[#171717]">US Express Priority Shipping</p>
-                        <p className="text-xs text-[#34312E]/75">Priority air dispatch</p>
+                        <p className="text-sm font-medium text-[#171717]">{t.expressTitle}</p>
+                        <p className="text-xs text-[#34312E]/75">{t.expressSub}</p>
                       </div>
                     </div>
                     <span className="text-sm tabular-nums text-[#171717]">{formatUSD(expressRate)}</span>
@@ -393,14 +401,47 @@ export function CheckoutPage() {
               </section>
 
               <section className="space-y-4 pt-6 border-t border-[#171717]/10">
-                <h2 className="font-editorial text-2xl text-[#171717]">3. Payment via PayTR</h2>
+                <h2 className="font-editorial text-2xl text-[#171717]">{t.paymentHeader}</h2>
                 <div className="p-4 border border-[#171717]/15 bg-[#E8E1D7]/35 flex items-start gap-3 text-xs text-[#34312E] leading-relaxed">
                   <ShieldCheck className="w-5 h-5 text-[#171717] shrink-0" strokeWidth={1.4} />
-                  <p>
-                    Payment is processed inside PayTR’s PCI-DSS certified 3D Secure iFrame in USD.
-                    Raw card numbers never touch GUTTIANS servers.
-                  </p>
+                  <p>{t.paymentNote}</p>
                 </div>
+
+                <label className="flex items-start gap-3 text-xs text-[#34312E] leading-relaxed cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedPolicies}
+                    onChange={(e) => setAcceptedPolicies(e.target.checked)}
+                    className="mt-0.5 accent-[#171717]"
+                  />
+                  <span>
+                    {t.agreePrefix}{' '}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/distance-sales-agreement')}
+                      className="underline underline-offset-4 text-[#171717] cursor-pointer"
+                    >
+                      {t.agreeDistance}
+                    </button>
+                    ,{' '}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/returns')}
+                      className="underline underline-offset-4 text-[#171717] cursor-pointer"
+                    >
+                      {t.agreeReturns}
+                    </button>
+                    {' & '}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/terms')}
+                      className="underline underline-offset-4 text-[#171717] cursor-pointer"
+                    >
+                      {t.agreeTerms}
+                    </button>
+                    .
+                  </span>
+                </label>
 
                 {errorMsg && (
                   <div className="p-4 border border-rose-800/30 bg-rose-50 text-xs text-rose-900">
@@ -413,9 +454,7 @@ export function CheckoutPage() {
                   disabled={submitting}
                   className="w-full py-4 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.22em] hover:bg-[#34312E] disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  {submitting
-                    ? 'Initializing PayTR Checkout...'
-                    : 'Continue to Secure PayTR Payment'}
+                  {submitting ? t.submitting : t.continuePayment}
                 </button>
               </section>
             </form>
@@ -423,7 +462,7 @@ export function CheckoutPage() {
             {/* Right Order Summary */}
             <aside className="lg:col-span-5">
               <div className="border border-[#171717]/15 bg-[#E8E1D7]/35 p-6 md:p-8 space-y-6 lg:sticky lg:top-28">
-                <h2 className="font-editorial text-2xl text-[#171717]">Order Summary</h2>
+                <h2 className="font-editorial text-2xl text-[#171717]">{t.orderSummary}</h2>
 
                 <ul className="divide-y divide-[#171717]/10">
                   {cart.map((item) => (
@@ -437,7 +476,7 @@ export function CheckoutPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-[#171717] truncate">{item.name}</p>
                         <p className="text-xs text-[#34312E]/75 mt-0.5">
-                          {item.color} · Size {item.size} · Qty {item.quantity}
+                          {item.color} · {item.size} · {t.qty} {item.quantity}
                         </p>
                       </div>
                       <span className="text-sm tabular-nums text-[#171717]">
@@ -454,8 +493,8 @@ export function CheckoutPage() {
                       type="text"
                       value={discountInput}
                       onChange={(e) => setDiscountInput(e.target.value)}
-                      placeholder="Gift or promo code"
-                      aria-label="Promo code"
+                      placeholder={t.promoPlaceholder}
+                      aria-label={t.promoPlaceholder}
                       className="flex-1 px-3 py-2.5 bg-[#F5F2EC] border border-[#171717]/20 text-xs uppercase tracking-[0.14em] focus:outline-none focus:border-[#171717]"
                     />
                     <button
@@ -463,34 +502,34 @@ export function CheckoutPage() {
                       onClick={handleApplyDiscount}
                       className="px-5 py-2.5 border border-[#171717] text-xs uppercase tracking-[0.16em] text-[#171717] hover:bg-[#171717] hover:text-[#F5F2EC] transition-colors cursor-pointer"
                     >
-                      Apply
+                      {t.apply}
                     </button>
                   </div>
                   {discountError && <p className="mt-1.5 text-xs text-rose-700">{discountError}</p>}
                   {appliedDiscount && (
                     <p className="mt-1.5 text-xs text-[#171717]">
-                      Applied code: <strong>{appliedDiscount.code}</strong>
+                      {t.appliedCode} <strong>{appliedDiscount.code}</strong>
                     </p>
                   )}
                 </div>
 
                 <div className="pt-4 border-t border-[#171717]/10 space-y-2.5 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-[#34312E]">Subtotal</span>
+                    <span className="text-[#34312E]">{t.subtotal}</span>
                     <span className="tabular-nums text-[#171717]">{formatUSD(cartSubtotal)}</span>
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-[#171717]">
-                      <span>Discount</span>
+                      <span>{t.discount}</span>
                       <span className="tabular-nums">-{formatUSD(discountAmount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-[#34312E]">Shipping</span>
+                    <span className="text-[#34312E]">{t.shipping}</span>
                     <span className="tabular-nums text-[#171717]">{formatUSD(shippingCost)}</span>
                   </div>
                   <div className="pt-3 border-t border-[#171717]/15 flex justify-between text-base font-medium text-[#171717]">
-                    <span>Total (USD)</span>
+                    <span>{t.total}</span>
                     <span className="tabular-nums">{formatUSD(estimatedTotal)}</span>
                   </div>
                 </div>

@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage, formatUSD } from './EditorialImage';
+import { UI_TEXT } from '../i18n';
 
 export function CartDrawer() {
   const {
@@ -14,8 +15,10 @@ export function CartDrawer() {
     removeFromCart,
     navigate,
     settings,
+    lang,
   } = useStore();
   const prefersReduced = useReducedMotion();
+  const t = UI_TEXT[lang].cart;
 
   const estimatedShipping = settings?.standardShippingRate ?? 18;
 
@@ -44,9 +47,9 @@ export function CartDrawer() {
             {/* Header */}
             <div className="px-6 py-5 border-b border-[#171717]/10 flex items-center justify-between">
               <div>
-                <h2 className="font-editorial text-2xl tracking-wide">Shopping Bag</h2>
+                <h2 className="font-editorial text-2xl tracking-wide">{t.title}</h2>
                 <p className="text-xs text-[#34312E]/70 tabular-nums mt-0.5">
-                  {cartCount} {cartCount === 1 ? 'item' : 'items'}
+                  {cartCount} {cartCount === 1 ? t.item : t.items}
                 </p>
               </div>
               <button
@@ -64,11 +67,9 @@ export function CartDrawer() {
               {cart.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-16">
                   <ShoppingBag className="w-8 h-8 text-[#A99A88] mb-4" strokeWidth={1.2} />
-                  <h3 className="font-editorial text-2xl text-[#171717] mb-2">
-                    Your bag is currently empty
-                  </h3>
+                  <h3 className="font-editorial text-2xl text-[#171717] mb-2">{t.emptyTitle}</h3>
                   <p className="text-sm text-[#34312E]/75 max-w-xs mb-8 leading-relaxed">
-                    Discover architectural silhouettes, fine-gauge cashmere, and tailored essentials from our latest collection.
+                    {t.emptyDesc}
                   </p>
                   <button
                     type="button"
@@ -78,7 +79,7 @@ export function CartDrawer() {
                     }}
                     className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] hover:bg-[#34312E] transition-colors cursor-pointer"
                   >
-                    Explore Collection
+                    {t.exploreCollection}
                   </button>
                 </div>
               ) : (
@@ -121,7 +122,7 @@ export function CartDrawer() {
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-[#34312E]/75">
-                            {item.color} · Size {item.size}
+                            {item.color} · {t.size} {item.size}
                           </p>
                         </div>
 
@@ -173,18 +174,16 @@ export function CartDrawer() {
               <div className="p-6 border-t border-[#171717]/10 bg-[#E8E1D7]/45 space-y-4">
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#34312E]">Subtotal</span>
+                    <span className="text-[#34312E]">{t.subtotal}</span>
                     <span className="font-medium text-[#171717] tabular-nums">
                       {formatUSD(cartSubtotal)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-[#34312E]/80">
-                    <span>Estimated US Standard Shipping</span>
+                    <span>{t.estimatedShipping}</span>
                     <span className="tabular-nums">{formatUSD(estimatedShipping)}</span>
                   </div>
-                  <p className="text-[11px] text-[#34312E]/65">
-                    US sales tax and express shipping options are calculated at checkout.
-                  </p>
+                  <p className="text-[11px] text-[#34312E]/65">{t.taxNote}</p>
                 </div>
 
                 <button
@@ -195,7 +194,7 @@ export function CartDrawer() {
                   }}
                   className="w-full py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] hover:bg-[#34312E] transition-colors cursor-pointer"
                 >
-                  Proceed to Checkout
+                  {t.proceedCheckout}
                 </button>
               </div>
             )}

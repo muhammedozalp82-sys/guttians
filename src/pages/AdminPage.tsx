@@ -13,6 +13,8 @@ import {
   Plus,
   Trash2,
   Upload,
+  Download,
+  Database,
   LogOut,
   Check,
 } from 'lucide-react';
@@ -58,6 +60,7 @@ interface AdminDashboardPayload {
   inquiries: ContactInquiry[];
   settings: StoreSettings;
   stripeConfigured: boolean;
+  persistentDatabase?: boolean;
 }
 
 const ALL_SIZES: SizeCode[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -75,7 +78,19 @@ export function AdminPage() {
 
   // Product Editor State
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
+  const [priceInput, setPriceInput] = useState('650');
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  const parseDecimalPrice = (raw: string): number => {
+    const normalized = raw.trim().replace(/\s+/g, '').replace(',', '.');
+    if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+      const parsed = Number(normalized);
+      if (!Number.isFinite(parsed) || parsed <= 0) return NaN;
+      return Math.round(parsed * 100) / 100;
+    }
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : NaN;
+  };
 
   // Discount Form State
   const [newDiscount, setNewDiscount] = useState({
@@ -202,12 +217,17 @@ export function AdminPage() {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
+    const parsedPrice = parseDecimalPrice(priceInput);
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      showToast('Please enter a valid positive price (e.g. 48.99 or 48,99)');
+      return;
+    }
     const isNew = !editingProduct.id;
     const url = isNew ? '/api/admin/products' : `/api/admin/products/${editingProduct.id}`;
     const method = isNew ? 'POST' : 'PUT';
     const res = await authedFetch(url, {
       method,
-      body: JSON.stringify(editingProduct),
+      body: JSON.stringify({ ...editingProduct, price: parsedPrice }),
     });
     if (res.ok) {
       setEditingProduct(null);
@@ -302,6 +322,48 @@ export function AdminPage() {
     a.download = 'guttians-newsletter.csv';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportBackup = async () => {
+    try {
+      const res = await authedFetch('/api/admin/export-backup');
+      if (!res.ok) {
+        showToast('Backup export failed');
+        return;
+      }
+      const payload = await res.json();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `guttians-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full store backup downloaded');
+    } catch {
+      showToast('Unable to export backup');
+    }
+  };
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await authedFetch('/api/admin/import-backup', {
+        method: 'POST',
+        body: JSON.stringify(parsed),
+      });
+      const out = (await res.json()) as { restoredProducts?: number; error?: string };
+      if (!res.ok) {
+        showToast(out.error || 'Backup restore failed');
+        return;
+      }
+      await fetchDashboard();
+      await refreshStore();
+      showToast(`Backup restored (${out.restoredProducts ?? 0} products)`);
+    } catch {
+      showToast('Invalid JSON backup file');
+    }
   };
 
   // Unauthenticated Admin Gate
@@ -522,7 +584,8 @@ export function AdminPage() {
                       <h2 className="font-editorial text-3xl text-[#171717]">Products ({data.products.length})</h2>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          setPriceInput('650');
                           setEditingProduct({
                             name: '',
                             price: 650,
@@ -544,13 +607,55 @@ export function AdminPage() {
                             isFeatured: false,
                             isBestseller: false,
                             tags: [],
-                          })
-                        }
+                          });
+                        }}
                         className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.16em] cursor-pointer"
                       >
                         <Plus className="w-4 h-4" />
                         <span>Add Product</span>
                       </button>
+                    </div>
+
+                    <div className="border border-[#171717]/15 bg-[#E8E1D7]/35 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+                      <div className="flex items-start gap-2.5">
+                        <Database className="w-4 h-4 mt-0.5 shrink-0 text-[#171717]" />
+                        <div>
+                          <p className="font-medium text-[#171717]">
+                            {data.persistentDatabase
+                              ? 'Kalıcı Veritabanı Aktif (PostgreSQL) — Ürünler ve görseller silinmez'
+                              : 'Geçici Depolama Modu (Yerel JSON) — Ücretsiz Render/Önizleme yeniden başlatmada sıfırlanabilir'}
+                          </p>
+                          <p className="text-[#34312E]/75 mt-0.5">
+                            {data.persistentDatabase
+                              ? 'Eklediğiniz tüm ürünler ve görseller veritabanında kalıcı olarak saklanmaktadır. İsterseniz JSON yedeği de alabilirsiniz.'
+                              : 'Kalıcı koruma için Render’da ücretsiz PostgreSQL (DATABASE_URL) bağlayabilir veya her değişiklikten sonra tek tıkla Yedek İndir (JSON) alabilirsiniz.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleExportBackup}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#171717]/25 bg-[#F5F2EC] hover:bg-[#171717] hover:text-[#F5F2EC] transition-colors uppercase tracking-[0.12em] cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Yedek İndir (JSON)</span>
+                        </button>
+                        <label className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#171717]/25 bg-[#F5F2EC] hover:bg-[#171717] hover:text-[#F5F2EC] transition-colors uppercase tracking-[0.12em] cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Yedek Yükle (JSON)</span>
+                          <input
+                            type="file"
+                            accept="application/json,.json"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleImportBackup(f);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     {editingProduct && (
@@ -586,12 +691,18 @@ export function AdminPage() {
                             <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">Price (USD) *</label>
                             <input
                               required
-                              type="number"
-                              min={1}
-                              value={editingProduct.price || 0}
-                              onChange={(e) =>
-                                setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
-                              }
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="48.99 or 48,99"
+                              value={priceInput}
+                              onChange={(e) => {
+                                const cleaned = e.target.value.replace(/[^0-9.,]/g, '');
+                                setPriceInput(cleaned);
+                                const parsed = parseDecimalPrice(cleaned);
+                                if (Number.isFinite(parsed) && parsed > 0) {
+                                  setEditingProduct({ ...editingProduct, price: parsed });
+                                }
+                              }}
                               className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20 text-sm tabular-nums"
                             />
                           </div>
@@ -850,7 +961,10 @@ export function AdminPage() {
                               <td className="py-3 px-4 text-right space-x-3">
                                 <button
                                   type="button"
-                                  onClick={() => setEditingProduct(p)}
+                                  onClick={() => {
+                                    setPriceInput(String(p.price).replace('.', ','));
+                                    setEditingProduct(p);
+                                  }}
                                   className="underline cursor-pointer"
                                 >
                                   Edit
@@ -1500,8 +1614,46 @@ export function AdminPage() {
                 {/* SETTINGS */}
                 {tab === 'settings' && (
                   <form onSubmit={handleSaveSettings} className="border border-[#171717]/15 p-6 space-y-5">
-                    <h2 className="font-editorial text-3xl text-[#171717]">Store Settings (United States)</h2>
+                    <h2 className="font-editorial text-3xl text-[#171717]">Store & Corporate Settings</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">
+                          Official Company / Legal Title
+                        </label>
+                        <input
+                          type="text"
+                          value={data.settings.companyName || ''}
+                          onChange={(e) =>
+                            setData({ ...data, settings: { ...data.settings, companyName: e.target.value } })
+                          }
+                          className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">
+                          Tax Office & Tax ID
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Tax Office"
+                            value={data.settings.taxOffice || ''}
+                            onChange={(e) =>
+                              setData({ ...data, settings: { ...data.settings, taxOffice: e.target.value } })
+                            }
+                            className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Tax Number"
+                            value={data.settings.taxNumber || ''}
+                            onChange={(e) =>
+                              setData({ ...data, settings: { ...data.settings, taxNumber: e.target.value } })
+                            }
+                            className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20 tabular-nums"
+                          />
+                        </div>
+                      </div>
                       <div>
                         <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">Client Care Email</label>
                         <input
@@ -1509,6 +1661,28 @@ export function AdminPage() {
                           value={data.settings.supportEmail}
                           onChange={(e) =>
                             setData({ ...data, settings: { ...data.settings, supportEmail: e.target.value } })
+                          }
+                          className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">Phone Numbers</label>
+                        <input
+                          type="text"
+                          value={data.settings.phoneNumbers || ''}
+                          onChange={(e) =>
+                            setData({ ...data, settings: { ...data.settings, phoneNumbers: e.target.value } })
+                          }
+                          className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">Operating Hours</label>
+                        <input
+                          type="text"
+                          value={data.settings.supportHours}
+                          onChange={(e) =>
+                            setData({ ...data, settings: { ...data.settings, supportHours: e.target.value } })
                           }
                           className="w-full px-3 py-2 bg-[#F5F2EC] border border-[#171717]/20"
                         />
@@ -1560,7 +1734,7 @@ export function AdminPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">Studio Address</label>
+                      <label className="block text-[11px] uppercase tracking-[0.14em] mb-1">Registered Address</label>
                       <input
                         type="text"
                         value={data.settings.studioAddress}

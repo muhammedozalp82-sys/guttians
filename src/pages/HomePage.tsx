@@ -4,15 +4,17 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage } from '../components/EditorialImage';
 import { ProductCard } from '../components/ProductCard';
-
+import { localizeCategory, UI_TEXT } from '../i18n';
 import type { HomepageCMS } from '../types';
 
 function EditorialStorySection({
   story,
   onNavigate,
+  label,
 }: {
   story: HomepageCMS['editorialStory'];
   onNavigate: (to: string) => void;
+  label: string;
 }) {
   const storyRef = useRef<HTMLElement>(null);
   const prefersReduced = useReducedMotion();
@@ -43,9 +45,7 @@ function EditorialStorySection({
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-lg"
           >
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-5">
-              Brand Philosophy
-            </p>
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-5">{label}</p>
             <h2 className="font-editorial text-4xl md:text-5xl text-[#171717] leading-[1.08] whitespace-pre-line [text-wrap:balance]">
               {story.headline}
             </h2>
@@ -67,7 +67,8 @@ function EditorialStorySection({
 }
 
 export function HomePage() {
-  const { homepage, products, categories, navigate } = useStore();
+  const { homepage, products, categories, navigate, lang } = useStore();
+  const t = UI_TEXT[lang].home;
   const [slideIdx, setSlideIdx] = useState(0);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterState, setNewsletterState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -120,11 +121,18 @@ export function HomePage() {
     }
   };
 
-  const marqueeItems = homepage?.marqueeMessages ?? [
-    'DISCOVER THE WORLD OF GUTTIANS.',
-    'NEW COLLECTION NOW AVAILABLE.',
-    'A NEW PERSPECTIVE ON EVERYDAY ELEGANCE.',
-  ];
+  const marqueeItems =
+    lang === 'tr'
+      ? [
+          'GUTTIANS DÜNYASINI KEŞFEDİN.',
+          'YENİ KOLEKSİYON ŞİMDİ SATIŞTA.',
+          'GÜNDELİK ZARAFETE YENİ BİR BAKIŞ AÇISI.',
+        ]
+      : homepage?.marqueeMessages ?? [
+          'DISCOVER THE WORLD OF GUTTIANS.',
+          'NEW COLLECTION NOW AVAILABLE.',
+          'A NEW PERSPECTIVE ON EVERYDAY ELEGANCE.',
+        ];
 
   return (
     <div className="bg-[#F5F2EC] text-[#34312E]">
@@ -242,21 +250,19 @@ export function HomePage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
-              Latest Releases
+              {t.latestReleases}
             </p>
             <h2 className="font-editorial text-4xl md:text-5xl text-[#171717] tracking-[0.02em]">
-              THE NEW ARRIVALS
+              {t.newArrivalsTitle}
             </h2>
-            <p className="mt-2 text-sm text-[#34312E]/80">
-              Discover the latest expression of GUTTIANS.
-            </p>
+            <p className="mt-2 text-sm text-[#34312E]/80">{t.newArrivalsDesc}</p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/collections?category=New+Arrivals')}
             className="text-xs uppercase tracking-[0.2em] text-[#171717] border-b border-[#171717] pb-1 self-start md:self-auto hover:opacity-70 transition-opacity cursor-pointer whitespace-nowrap"
           >
-            View All New Arrivals
+            {t.viewAllNewArrivals}
           </button>
         </div>
 
@@ -269,7 +275,11 @@ export function HomePage() {
 
       {/* D. EDITORIAL BRAND STORY */}
       {homepage?.editorialStory && (
-        <EditorialStorySection story={homepage.editorialStory} onNavigate={navigate} />
+        <EditorialStorySection
+          story={homepage.editorialStory}
+          onNavigate={navigate}
+          label={t.brandPhilosophy}
+        />
       )}
 
       {/* E. SHOP BY CATEGORY */}
@@ -277,15 +287,13 @@ export function HomePage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
-              Curated Wardrobe
+              {t.curatedWardrobe}
             </p>
             <h2 className="font-editorial text-4xl md:text-5xl text-[#171717]">
-              SHOP BY CATEGORY
+              {t.shopByCategory}
             </h2>
           </div>
-          <p className="text-sm text-[#34312E]/75 max-w-md">
-            Silhouettes conceived for contemporary life, from structured wool tailoring to draped silk eveningwear.
-          </p>
+          <p className="text-sm text-[#34312E]/75 max-w-md">{t.categorySubtitle}</p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
@@ -310,7 +318,7 @@ export function HomePage() {
               <div className="absolute inset-x-0 bottom-0 p-4 md:p-6 flex items-end justify-between">
                 <div>
                   <p className="font-editorial text-xl md:text-2xl text-[#FFFFFF] tracking-wide">
-                    {cat.name}
+                    {localizeCategory(cat.name, lang)}
                   </p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-[#F5F2EC] opacity-75 group-hover:translate-x-1 transition-transform" />
@@ -340,7 +348,7 @@ export function HomePage() {
               className="max-w-xl"
             >
               <p className="text-[11px] uppercase tracking-[0.26em] text-[#E8E1D7] mb-4">
-                Campaign Film & Lookbook
+                {t.campaignLookbook}
               </p>
               <h2 className="font-editorial text-4xl sm:text-5xl md:text-6xl text-[#FFFFFF] leading-[1.06] [text-wrap:balance]">
                 {homepage.campaignBanner.headline}
@@ -365,11 +373,9 @@ export function HomePage() {
         <div className="flex items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
-              Signature Pieces
+              {t.signaturePieces}
             </p>
-            <h2 className="font-editorial text-4xl md:text-5xl text-[#171717]">
-              THE GUTTIANS ICONS.
-            </h2>
+            <h2 className="font-editorial text-4xl md:text-5xl text-[#171717]">{t.iconsTitle}</h2>
           </div>
 
           <div className="flex items-center gap-2">
@@ -427,13 +433,11 @@ export function HomePage() {
       {/* I. NEWSLETTER */}
       <section className="max-w-3xl mx-auto px-6 py-20 md:py-28 text-center">
         <p className="text-[11px] uppercase tracking-[0.26em] text-[#A99A88] mb-3">
-          Private Invitations
+          {t.privateInvitations}
         </p>
-        <h2 className="font-editorial text-3xl sm:text-5xl text-[#171717]">
-          ENTER THE WORLD OF GUTTIANS.
-        </h2>
+        <h2 className="font-editorial text-3xl sm:text-5xl text-[#171717]">{t.enterWorld}</h2>
         <p className="mt-4 text-sm sm:text-base text-[#34312E]/80 max-w-xl mx-auto leading-relaxed">
-          Be the first to discover new collections, exclusive releases, and stories from our world.
+          {t.newsletterDesc}
         </p>
 
         <form
@@ -445,8 +449,8 @@ export function HomePage() {
             required
             value={newsletterEmail}
             onChange={(e) => setNewsletterEmail(e.target.value)}
-            placeholder="Enter your email address"
-            aria-label="Email address"
+            placeholder={t.newsletterPlaceholder}
+            aria-label={t.newsletterPlaceholder}
             className="flex-1 px-4 py-3.5 bg-transparent border border-[#171717]/25 text-sm text-[#171717] placeholder:text-[#34312E]/45 focus:outline-none focus:border-[#171717]"
           />
           <button
@@ -454,7 +458,7 @@ export function HomePage() {
             disabled={newsletterState === 'loading'}
             className="px-7 py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] hover:bg-[#34312E] transition-colors cursor-pointer whitespace-nowrap"
           >
-            {newsletterState === 'loading' ? 'Subscribing...' : 'JOIN THE WORLD'}
+            {newsletterState === 'loading' ? t.subscribing : t.joinWorld}
           </button>
         </form>
 

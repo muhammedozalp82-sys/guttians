@@ -17,10 +17,12 @@ import { AccountPage, WishlistPage } from './pages/WishlistPage';
 import { AdminPage } from './pages/AdminPage';
 
 const SERVICE_SLUGS = new Set([
+  'company-info',
   'contact',
   'faq',
   'shipping',
   'returns',
+  'distance-sales-agreement',
   'size-guide',
   'privacy',
   'terms',

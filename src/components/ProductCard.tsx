@@ -4,6 +4,7 @@ import { Eye, Heart } from 'lucide-react';
 import type { Product, SizeCode } from '../types';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage, formatUSD } from './EditorialImage';
+import { localizeCategory, UI_TEXT } from '../i18n';
 
 interface ProductCardProps {
   product: Product;
@@ -11,7 +12,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
-  const { navigate, isWishlisted, toggleWishlist, addToCart, setQuickViewProduct } = useStore();
+  const { navigate, isWishlisted, toggleWishlist, addToCart, setQuickViewProduct, lang } = useStore();
+  const t = UI_TEXT[lang].product;
   const [hovered, setHovered] = useState(false);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
@@ -57,7 +59,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between pointer-events-none">
           {product.isNewArrival ? (
             <span className="text-[10px] uppercase tracking-[0.2em] text-[#171717] bg-[#F5F2EC]/90 px-2 py-0.5">
-              New Arrival
+              {t.newArrivalBadge}
             </span>
           ) : (
             <span />
@@ -92,7 +94,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           {sizePickerOpen ? (
             <div className="bg-[#F5F2EC]/95 backdrop-blur-sm p-2.5 border border-[#171717]/10">
               <p className="text-[10px] uppercase tracking-[0.16em] text-[#34312E] mb-2 text-center">
-                Select Size
+                {t.selectSize}
               </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {product.sizes.map((size) => {
@@ -133,7 +135,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                 }}
                 className="col-span-4 py-2.5 bg-[#171717]/95 hover:bg-[#171717] text-[#F5F2EC] text-[11px] uppercase tracking-[0.16em] transition-colors cursor-pointer whitespace-nowrap"
               >
-                Quick Add
+                {t.quickAdd}
               </button>
               <button
                 type="button"
@@ -171,7 +173,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         <div className="mt-1 flex items-center justify-between gap-2">
           <span className="text-[11px] text-[#34312E]/70">
-            {product.category} · {activeColor}
+            {localizeCategory(product.category, lang)} · {activeColor}
           </span>
 
           {/* Color Swatches */}
@@ -203,14 +205,14 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             onClick={() => setQuickViewProduct(product)}
             className="flex-1 py-2 border border-[#171717]/25 text-[11px] uppercase tracking-[0.14em] text-[#171717]"
           >
-            Quick View
+            {t.quickView}
           </button>
           <button
             type="button"
             onClick={() => addToCart(product, defaultSize, activeColor, 1)}
             className="flex-1 py-2 bg-[#171717] text-[#F5F2EC] text-[11px] uppercase tracking-[0.14em]"
           >
-            Quick Add
+            {t.quickAdd}
           </button>
         </div>
       </div>

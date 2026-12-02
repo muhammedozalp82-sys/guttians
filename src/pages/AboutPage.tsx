@@ -3,7 +3,7 @@ import { useStore } from '../context/StoreContext';
 import { EditorialImage } from '../components/EditorialImage';
 
 export function AboutPage() {
-  const { pages, navigate } = useStore();
+  const { pages, navigate, lang } = useStore();
   const about = pages.about;
   const prefersReduced = useReducedMotion();
 
@@ -21,11 +21,12 @@ export function AboutPage() {
             {about?.subtitle || 'WHERE CIVILIZATION BEGINS.'}
           </p>
           <h1 className="font-editorial text-5xl sm:text-6xl md:text-7xl text-[#171717] leading-[1.03]">
-            {about?.title || 'THE WORLD OF GUTTIANS.'}
+            {lang === 'tr' ? 'GUTTIANS DÜNYASI.' : about?.title || 'THE WORLD OF GUTTIANS.'}
           </h1>
           <p className="text-base md:text-lg text-[#34312E] leading-[1.8] max-w-xl">
-            GUTTIANS is not simply a label for clothing. It is a perspective on modern femininity,
-            architectural proportion, and quiet individuality.
+            {lang === 'tr'
+              ? 'GUTTIANS yalnızca bir giyim markası değildir; modern feminenlik, mimari oranlar ve zamansız duruş üzerine kurulu bir yaşam vizyonudur.'
+              : 'GUTTIANS is not simply a label for clothing. It is a perspective on modern femininity, architectural proportion, and quiet individuality.'}
           </p>
           <div className="pt-2">
             <img
@@ -83,21 +84,24 @@ export function AboutPage() {
         </div>
         <div className="md:col-span-7 md:pl-12 space-y-6">
           <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88]">
-            The Collection
+            {lang === 'tr' ? 'Koleksiyon' : 'The Collection'}
           </p>
           <h2 className="font-editorial text-4xl md:text-5xl text-[#171717] leading-tight">
-            Designed for women who define elegance on their own terms.
+            {lang === 'tr'
+              ? 'Zarafeti kendi kurallarıyla tanımlayan kadınlar için tasarlandı.'
+              : 'Designed for women who define elegance on their own terms.'}
           </h2>
           <p className="text-sm text-[#34312E]/85 max-w-lg leading-relaxed">
-            Explore our current seasonal silhouettes across outerwear, silk dresses, cashmere
-            knitwear, and coordinated tailoring.
+            {lang === 'tr'
+              ? 'Dış giyim, ipek elbiseler, kaşmir trikolar ve özel dikim takımlardan oluşan sezon silüetlerimizi keşfedin.'
+              : 'Explore our current seasonal silhouettes across outerwear, silk dresses, cashmere knitwear, and coordinated tailoring.'}
           </p>
           <button
             type="button"
             onClick={() => navigate('/collections')}
             className="px-8 py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] hover:bg-[#34312E] transition-colors cursor-pointer"
           >
-            Explore Collection
+            {lang === 'tr' ? 'Koleksiyonu Keşfet' : 'Explore Collection'}
           </button>
         </div>
       </section>

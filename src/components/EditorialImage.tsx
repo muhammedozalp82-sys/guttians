@@ -66,9 +66,11 @@ export function EditorialImage({
 }
 
 export function formatUSD(amount: number): string {
+  const hasCents = Math.abs(amount % 1) > 0.001;
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }

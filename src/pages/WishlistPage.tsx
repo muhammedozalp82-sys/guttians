@@ -5,37 +5,43 @@ import type { OrderRecord } from '../types';
 import { formatUSD } from '../components/EditorialImage';
 
 export function WishlistPage() {
-  const { wishlist, products, navigate } = useStore();
+  const { wishlist, products, navigate, lang } = useStore();
   const savedProducts = products.filter((p) => wishlist.includes(p.id));
+  const isTr = lang === 'tr';
 
   return (
     <div className="pt-28 pb-24 px-5 md:px-10 max-w-[1440px] mx-auto min-h-[75vh]">
       <div className="mb-10 pb-6 border-b border-[#171717]/10 flex items-end justify-between">
         <div>
           <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
-            Saved Pieces
+            {isTr ? 'Kaydedilen Parçalar' : 'Saved Pieces'}
           </p>
-          <h1 className="font-editorial text-4xl md:text-5xl text-[#171717]">Wishlist</h1>
+          <h1 className="font-editorial text-4xl md:text-5xl text-[#171717]">
+            {isTr ? 'Favorilerim' : 'Wishlist'}
+          </h1>
         </div>
         <span className="text-xs text-[#34312E]/75 tabular-nums">
-          {savedProducts.length} {savedProducts.length === 1 ? 'piece' : 'pieces'}
+          {savedProducts.length}{' '}
+          {isTr ? 'parça' : savedProducts.length === 1 ? 'piece' : 'pieces'}
         </span>
       </div>
 
       {savedProducts.length === 0 ? (
         <div className="py-20 text-center max-w-md mx-auto">
           <h2 className="font-editorial text-3xl text-[#171717] mb-3">
-            Your wishlist is currently empty
+            {isTr ? 'Favori listeniz şu an boş' : 'Your wishlist is currently empty'}
           </h2>
           <p className="text-sm text-[#34312E]/75 mb-8">
-            Save silhouettes while browsing to keep them close for later consideration.
+            {isTr
+              ? 'Daha sonra incelemek üzere beğendiğiniz silüetleri favorilerinize ekleyebilirsiniz.'
+              : 'Save silhouettes while browsing to keep them close for later consideration.'}
           </p>
           <button
             type="button"
             onClick={() => navigate('/collections')}
             className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
           >
-            Explore Collection
+            {isTr ? 'Koleksiyonu Keşfet' : 'Explore Collection'}
           </button>
         </div>
       ) : (
@@ -50,7 +56,8 @@ export function WishlistPage() {
 }
 
 export function AccountPage() {
-  const { customerToken, customerUser, setCustomerAuth, navigate } = useStore();
+  const { customerToken, customerUser, setCustomerAuth, navigate, lang } = useStore();
+  const isTr = lang === 'tr';
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -89,12 +96,12 @@ export function AccountPage() {
         error?: string;
       };
       if (!res.ok || !data.token || !data.user) {
-        setError(data.error || 'Authentication failed.');
+        setError(data.error || (isTr ? 'Kimlik doğrulama başarısız oldu.' : 'Authentication failed.'));
         return;
       }
       setCustomerAuth(data.token, data.user);
     } catch {
-      setError('Unable to reach account service.');
+      setError(isTr ? 'Hesap servisine şu an ulaşılamıyor.' : 'Unable to reach account service.');
     }
   };
 
@@ -104,10 +111,10 @@ export function AccountPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-[#171717]/10">
           <div>
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
-              Client Account
+              {isTr ? 'Müşteri Hesabı' : 'Client Account'}
             </p>
             <h1 className="font-editorial text-4xl text-[#171717]">
-              Welcome, {customerUser.firstName} {customerUser.lastName}
+              {isTr ? 'Hoş Geldiniz' : 'Welcome'}, {customerUser.firstName} {customerUser.lastName}
             </h1>
             <p className="text-xs text-[#34312E]/75 mt-1">{customerUser.email}</p>
           </div>
@@ -116,20 +123,24 @@ export function AccountPage() {
             onClick={() => setCustomerAuth(null, null)}
             className="px-5 py-2 border border-[#171717]/25 text-xs uppercase tracking-[0.16em] cursor-pointer self-start"
           >
-            Sign Out
+            {isTr ? 'Çıkış Yap' : 'Sign Out'}
           </button>
         </div>
 
-        <h2 className="font-editorial text-2xl text-[#171717] mb-4">Order History</h2>
+        <h2 className="font-editorial text-2xl text-[#171717] mb-4">
+          {isTr ? 'Sipariş Geçmişi' : 'Order History'}
+        </h2>
         {orders.length === 0 ? (
           <div className="border border-[#171717]/10 p-8 text-center">
-            <p className="text-sm text-[#34312E]/75 mb-4">You have not placed any orders yet.</p>
+            <p className="text-sm text-[#34312E]/75 mb-4">
+              {isTr ? 'Henüz bir sipariş oluşturmadınız.' : 'You have not placed any orders yet.'}
+            </p>
             <button
               type="button"
               onClick={() => navigate('/collections')}
               className="px-6 py-2.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] cursor-pointer"
             >
-              Browse Collections
+              {isTr ? 'Koleksiyonları İncele' : 'Browse Collections'}
             </button>
           </div>
         ) : (
@@ -139,7 +150,8 @@ export function AccountPage() {
                 <div>
                   <p className="font-medium text-sm text-[#171717] tabular-nums">{ord.orderNumber}</p>
                   <p className="text-xs text-[#34312E]/75">
-                    {new Date(ord.createdAt).toLocaleDateString()} · Status: {ord.status}
+                    {new Date(ord.createdAt).toLocaleDateString(isTr ? 'tr-TR' : 'en-US')} ·{' '}
+                    {isTr ? 'Durum' : 'Status'}: {ord.status}
                   </p>
                 </div>
                 <span className="text-sm tabular-nums text-[#171717]">{formatUSD(ord.total)}</span>
@@ -154,10 +166,10 @@ export function AccountPage() {
   return (
     <div className="pt-28 pb-24 px-6 max-w-md mx-auto min-h-[75vh]">
       <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2 text-center">
-        Client Access
+        {isTr ? 'Müşteri Girişi' : 'Client Access'}
       </p>
       <h1 className="font-editorial text-4xl text-[#171717] text-center mb-8">
-        {mode === 'login' ? 'Sign In' : 'Create Account'}
+        {mode === 'login' ? (isTr ? 'Giriş Yap' : 'Sign In') : isTr ? 'Hesap Oluştur' : 'Create Account'}
       </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4 border border-[#171717]/15 p-7 bg-[#E8E1D7]/30">
@@ -166,7 +178,7 @@ export function AccountPage() {
             <input
               required
               type="text"
-              placeholder="First Name"
+              placeholder={isTr ? 'Ad' : 'First Name'}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               className="px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
@@ -174,7 +186,7 @@ export function AccountPage() {
             <input
               required
               type="text"
-              placeholder="Last Name"
+              placeholder={isTr ? 'Soyad' : 'Last Name'}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
@@ -184,7 +196,7 @@ export function AccountPage() {
         <input
           required
           type="email"
-          placeholder="Email address"
+          placeholder={isTr ? 'E-posta adresi' : 'Email address'}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="w-full px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
@@ -193,7 +205,7 @@ export function AccountPage() {
           required
           type="password"
           minLength={8}
-          placeholder="Password (8+ characters)"
+          placeholder={isTr ? 'Şifre (en az 8 karakter)' : 'Password (8+ characters)'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
@@ -203,7 +215,7 @@ export function AccountPage() {
           type="submit"
           className="w-full py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
         >
-          {mode === 'login' ? 'Sign In' : 'Create Account'}
+          {mode === 'login' ? (isTr ? 'Giriş Yap' : 'Sign In') : isTr ? 'Hesap Oluştur' : 'Create Account'}
         </button>
       </form>
 
@@ -217,8 +229,12 @@ export function AccountPage() {
           className="underline underline-offset-4 text-[#34312E] hover:text-[#171717] cursor-pointer"
         >
           {mode === 'login'
-            ? 'New to GUTTIANS? Create an account'
-            : 'Already have an account? Sign in'}
+            ? isTr
+              ? 'GUTTIANS’ta yeni misiniz? Hesap oluşturun'
+              : 'New to GUTTIANS? Create an account'
+            : isTr
+              ? 'Zaten hesabınız var mı? Giriş yapın'
+              : 'Already have an account? Sign in'}
         </button>
         <div>
           <button
@@ -226,7 +242,7 @@ export function AccountPage() {
             onClick={() => navigate('/admin')}
             className="text-[#34312E]/65 hover:text-[#171717] cursor-pointer"
           >
-            Administration Studio →
+            {isTr ? 'Yönetim Stüdyosu →' : 'Administration Studio →'}
           </button>
         </div>
       </div>

@@ -176,12 +176,19 @@ export interface ContactInquiry {
 export interface StoreSettings {
   storeName: string;
   slogan: string;
+  companyName?: string;
+  taxOffice?: string;
+  taxNumber?: string;
   currency: 'USD';
   market: 'United States';
   supportEmail: string;
   pressEmail: string;
+  phoneNumbers?: string;
   studioAddress: string;
   supportHours: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
+  linkedinUrl?: string;
   standardShippingRate: number;
   expressShippingRate: number;
 }

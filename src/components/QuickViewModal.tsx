@@ -4,6 +4,7 @@ import { Heart, X } from 'lucide-react';
 import type { SizeCode } from '../types';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage, formatUSD } from './EditorialImage';
+import { localizeCategory, UI_TEXT } from '../i18n';
 
 export function QuickViewModal() {
   const {
@@ -13,11 +14,13 @@ export function QuickViewModal() {
     toggleWishlist,
     isWishlisted,
     navigate,
+    lang,
   } = useStore();
   const [selectedSize, setSelectedSize] = useState<SizeCode>('S');
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const prefersReduced = useReducedMotion();
+  const t = UI_TEXT[lang].product;
 
   useEffect(() => {
     if (quickViewProduct) {
@@ -94,7 +97,7 @@ export function QuickViewModal() {
             <div className="space-y-6">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.18em] text-[#A99A88]">
-                  {quickViewProduct.collection} · {quickViewProduct.category}
+                  {quickViewProduct.collection} · {localizeCategory(quickViewProduct.category, lang)}
                 </p>
                 <h2 className="mt-2 font-editorial text-3xl text-[#171717]">
                   {quickViewProduct.name}
@@ -111,7 +114,7 @@ export function QuickViewModal() {
               {/* Color */}
               <div>
                 <p className="text-xs uppercase tracking-[0.16em] text-[#34312E] mb-2.5">
-                  Color: <span className="text-[#171717]">{activeColor}</span>
+                  {t.color}: <span className="text-[#171717]">{activeColor}</span>
                 </p>
                 <div className="flex items-center gap-2.5">
                   {quickViewProduct.colors.map((c, idx) => (
@@ -134,7 +137,7 @@ export function QuickViewModal() {
               {/* Size */}
               <div>
                 <p className="text-xs uppercase tracking-[0.16em] text-[#34312E] mb-2.5">
-                  US Size: <span className="text-[#171717]">{selectedSize}</span>
+                  {t.usSize}: <span className="text-[#171717]">{selectedSize}</span>
                 </p>
                 <div className="grid grid-cols-6 gap-2">
                   {quickViewProduct.sizes.map((size) => {
@@ -172,7 +175,7 @@ export function QuickViewModal() {
                   }}
                   className="flex-1 py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] hover:bg-[#34312E] disabled:opacity-40 transition-colors cursor-pointer"
                 >
-                  {inStock ? 'Add to Bag' : 'Out of Stock'}
+                  {inStock ? t.addToBag : t.outOfStock}
                 </button>
                 <button
                   type="button"
@@ -197,7 +200,7 @@ export function QuickViewModal() {
                 }}
                 className="w-full py-2 text-xs uppercase tracking-[0.16em] text-[#34312E] hover:text-[#171717] underline underline-offset-4 cursor-pointer"
               >
-                View Full Product Details
+                {t.viewFullDetails}
               </button>
             </div>
           </div>

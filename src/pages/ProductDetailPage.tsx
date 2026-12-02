@@ -4,6 +4,7 @@ import type { SizeCode } from '../types';
 import { useStore } from '../context/StoreContext';
 import { EditorialImage, formatUSD } from '../components/EditorialImage';
 import { ProductCard } from '../components/ProductCard';
+import { localizeCategory, UI_TEXT } from '../i18n';
 
 export function ProductDetailPage({ slug }: { slug: string }) {
   const {
@@ -14,7 +15,9 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     recentlyViewed,
     recordRecentlyViewed,
     navigate,
+    lang,
   } = useStore();
+  const t = UI_TEXT[lang].product;
 
   const product = useMemo(() => products.find((p) => p.slug === slug), [products, slug]);
 
@@ -79,16 +82,14 @@ export function ProductDetailPage({ slug }: { slug: string }) {
   if (!product) {
     return (
       <div className="pt-32 pb-28 text-center px-6">
-        <h1 className="font-editorial text-4xl text-[#171717] mb-3">Piece Not Found</h1>
-        <p className="text-sm text-[#34312E]/75 mb-8">
-          This garment may have moved to another seasonal archive.
-        </p>
+        <h1 className="font-editorial text-4xl text-[#171717] mb-3">{t.notFound}</h1>
+        <p className="text-sm text-[#34312E]/75 mb-8">{t.notFoundSub}</p>
         <button
           type="button"
           onClick={() => navigate('/collections')}
           className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
         >
-          Browse Collections
+          {t.browseCollections}
         </button>
       </div>
     );
@@ -109,20 +110,19 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     .slice(0, 4);
 
   const detailSections = [
-    { key: 'description', title: 'Description', content: product.description },
-    { key: 'composition', title: 'Details & Composition', content: product.composition },
+    { key: 'description', title: t.description, content: product.description },
+    { key: 'composition', title: t.composition, content: product.composition },
     {
       key: 'fit',
-      title: 'Size & Fit',
+      title: t.fit,
       content: `${product.modelMeasurements} ${product.garmentMeasurements}`.trim(),
     },
     {
       key: 'shipping',
-      title: 'Shipping & Returns',
-      content:
-        'Dispatched within the United States with standard ground or express two-day options selectable at checkout. Unworn garments with original tags may be returned per our Returns & Exchanges guidelines.',
+      title: t.shippingReturns,
+      content: t.shippingReturnsBody,
     },
-    { key: 'care', title: 'Care Instructions', content: product.careInstructions },
+    { key: 'care', title: t.care, content: product.careInstructions },
   ];
 
   return (
@@ -130,7 +130,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       {/* Breadcrumb */}
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-4 text-xs text-[#34312E]/70 flex items-center gap-2">
         <button type="button" onClick={() => navigate('/')} className="hover:text-[#171717] cursor-pointer">
-          Home
+          {t.home}
         </button>
         <span aria-hidden="true">/</span>
         <button
@@ -138,7 +138,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           onClick={() => navigate(`/collections?category=${encodeURIComponent(product.category)}`)}
           className="hover:text-[#171717] cursor-pointer"
         >
-          {product.category}
+          {localizeCategory(product.category, lang)}
         </button>
         <span aria-hidden="true">/</span>
         <span className="text-[#171717] truncate">{product.name}</span>
@@ -201,7 +201,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#A99A88]">
-              {product.collection} · {product.category}
+              {product.collection} · {localizeCategory(product.category, lang)}
             </p>
             <h1 className="mt-2 font-editorial text-3xl sm:text-4xl text-[#171717] leading-tight">
               {product.name}
@@ -216,7 +216,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           {/* Color Selector */}
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-[#34312E] mb-2.5">
-              Color: <span className="text-[#171717] font-medium">{activeColor}</span>
+              {t.color}: <span className="text-[#171717] font-medium">{activeColor}</span>
             </p>
             <div className="flex items-center gap-3">
               {product.colors.map((c, idx) => (
@@ -240,7 +240,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <p className="text-xs uppercase tracking-[0.16em] text-[#34312E]">
-                US Size: <span className="text-[#171717] font-medium">{selectedSize}</span>
+                {t.usSize}: <span className="text-[#171717] font-medium">{selectedSize}</span>
               </p>
               <button
                 type="button"
@@ -248,7 +248,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#34312E] hover:text-[#171717] underline underline-offset-4 cursor-pointer"
               >
                 <Ruler className="w-3.5 h-3.5" />
-                <span>Size Guide</span>
+                <span>{t.sizeGuide}</span>
               </button>
             </div>
 
@@ -277,9 +277,9 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             <p className="mt-2 text-xs text-[#34312E]/70 tabular-nums">
               {stockForSize > 0
                 ? stockForSize <= 3
-                  ? `Only ${stockForSize} remaining in size ${selectedSize}`
-                  : `In stock — ready for dispatch`
-                : `Size ${selectedSize} currently unavailable`}
+                  ? t.onlyLeft(stockForSize, selectedSize)
+                  : t.inStockReady
+                : t.unavailableSize(selectedSize)}
             </p>
           </div>
 
@@ -311,7 +311,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
               onClick={() => addToCart(product, selectedSize, activeColor, quantity)}
               className="flex-1 h-12 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.22em] hover:bg-[#34312E] disabled:opacity-40 transition-colors cursor-pointer"
             >
-              {stockForSize > 0 ? 'Add to Bag' : 'Out of Stock'}
+              {stockForSize > 0 ? t.addToBag : t.outOfStock}
             </button>
 
             <button
@@ -356,7 +356,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       {related.length > 0 && (
         <section className="border-t border-[#171717]/10 max-w-[1440px] mx-auto px-5 md:px-10 py-16 md:py-24">
           <h2 className="font-editorial text-3xl md:text-4xl text-[#171717] mb-10">
-            YOU MAY ALSO LIKE
+            {t.youMayAlsoLike}
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {related.map((p, idx) => (
@@ -369,7 +369,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       {/* Recently Viewed */}
       {recentProducts.length > 0 && (
         <section className="border-t border-[#171717]/10 max-w-[1440px] mx-auto px-5 md:px-10 py-16">
-          <h2 className="font-editorial text-3xl text-[#171717] mb-8">RECENTLY VIEWED</h2>
+          <h2 className="font-editorial text-3xl text-[#171717] mb-8">{t.recentlyViewed}</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {recentProducts.map((p, idx) => (
               <ProductCard key={p.id} product={p} index={idx} />

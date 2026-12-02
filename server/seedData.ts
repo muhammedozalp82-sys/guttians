@@ -430,35 +430,79 @@ export const initialPagesCMS: Record<string, CustomerServicePageCMS> = {
       },
     ],
   },
-  shipping: {
-    slug: 'shipping',
-    title: 'Shipping Information',
-    subtitle: 'United States Delivery & Order Processing',
-    notice: 'Operational Note: Confirm final carrier partners, dispatch windows, and regional fulfillment terms in Store Settings before commercial launch.',
+  'company-info': {
+    slug: 'company-info',
+    title: 'Company & Corporate Information',
+    subtitle: 'Official Legal Entity & Contact Registry',
     sections: [
       {
-        heading: 'United States Shipping Options',
-        body: 'Orders within the United States are fulfilled in USD with Standard Ground Shipping and Express Two-Day Shipping selectable at checkout. Exact shipping rates are calculated transparently in your bag and checkout summary.',
+        heading: 'Registered Business Entity',
+        body: 'Legal Business Name: MUHAMMED ÖZALP · Brand: GUTTIANS ("Where Civilization Begins"). Tax Office & Tax ID: CİZRE VERGİ DAİRESİ / 6630606152.',
+      },
+      {
+        heading: 'Headquarters & Official Address',
+        body: 'KALE MAH. MEYDANBAŞI CAD. BEYAZSARAY APT. NO: 91 / C CİZRE / ŞIRNAK, TÜRKİYE.',
+      },
+      {
+        heading: 'Direct Client Care & 24/7 Channels',
+        body: 'Customer Service Email: guttians@gmail.com · Telephone / WhatsApp: +90 545 850 33 96 / +44 7846 861639 · Operating Hours: Monday – Sunday, 24/7.',
+      },
+    ],
+  },
+  shipping: {
+    slug: 'shipping',
+    title: 'Delivery & Shipping Terms',
+    subtitle: 'US & Turkey Courier Partners, Dispatch & Tracking',
+    sections: [
+      {
+        heading: 'United States Carrier Partners',
+        body: 'United States orders are fulfilled in USD via USPS (United States Postal Service) and DHL Express, with insured tracking provided upon dispatch.',
+      },
+      {
+        heading: 'Turkey Carrier Partners',
+        body: 'Deliveries within Türkiye are carried out via HEPSİJET, SÜRAT KARGO, DHL eCommerce, Yurtiçi Kargo, and UPS Express Kargo (Türkiye).',
       },
       {
         heading: 'Order Processing & Tracking',
-        body: 'Once your order is confirmed through our payment processor, an order confirmation number and shipment tracking reference are provided in your account and order confirmation view as soon as fulfillment begins.',
+        body: 'Orders are prepared and dispatched promptly after PayTR payment authorization. Shipping fees are shown clearly at checkout, and tracking details are shared directly in your order view and via email.',
       },
     ],
   },
   returns: {
     slug: 'returns',
-    title: 'Returns & Exchanges',
-    subtitle: 'Careful Consideration & Return Guidelines',
-    notice: 'Operational Note: Review and complete your final return window, condition criteria, and return portal address prior to launch.',
+    title: 'Cancellation, Return & Refund Policy',
+    subtitle: '14-Day Return Right & Transparent Refund Guidelines',
     sections: [
       {
-        heading: 'Return Eligibility',
-        body: 'Returned garments must be unworn, unwashed, unaltered, and accompanied by all original GUTTIANS tags and protective packaging.',
+        heading: '14-Day Return Window',
+        body: 'Customers may request a return or exchange within 14 days from the date of delivery. Garments must be unworn, unwashed, unaltered, and returned with all original GUTTIANS tags and packaging intact.',
       },
       {
-        heading: 'Requesting an Exchange or Return',
-        body: 'Please reach out to our Client Care team via the Contact Us page with your order number and item details so we can assist with sizing exchanges or return authorization.',
+        heading: 'Return Shipping Costs & Variable Return Address',
+        body: 'Return shipping costs are borne by the buyer. The return warehouse address varies depending on fulfillment origin and region (it is not always the corporate headquarters address). Please contact guttians@gmail.com or +90 545 850 33 96 / +44 7846 861639 before shipping so we can assign the exact return address.',
+      },
+      {
+        heading: 'Refund Timeline',
+        body: 'Once the returned item is inspected and approved, the refund is initiated immediately. The time required for the refund to appear on your card or bank statement varies depending on the payment institution and card-issuing bank.',
+      },
+    ],
+  },
+  'distance-sales-agreement': {
+    slug: 'distance-sales-agreement',
+    title: 'Distance Sales Agreement & Sales Policies',
+    subtitle: 'Preliminary Information & Contractual Terms of Sale',
+    sections: [
+      {
+        heading: 'Article 1 — Seller Identification',
+        body: 'Seller: MUHAMMED ÖZALP (Brand: GUTTIANS) · Address: KALE MAH. MEYDANBAŞI CAD. BEYAZSARAY APT. NO: 91 / C CİZRE / ŞIRNAK · Tax Office / ID: CİZRE VERGİ DAİRESİ / 6630606152 · Email: guttians@gmail.com · Phone: +90 545 850 33 96 / +44 7846 861639 (24/7).',
+      },
+      {
+        heading: 'Article 2 — Delivery & Courier Fulfillment',
+        body: 'United States shipments are dispatched via USPS and DHL Express; Türkiye shipments via HEPSİJET, SÜRAT KARGO, DHL eCommerce, Yurtiçi Kargo, and UPS Express Kargo (Türkiye).',
+      },
+      {
+        heading: 'Article 3 — Right of Withdrawal (14 Days) & Refunds',
+        body: 'The Buyer has the right of withdrawal within 14 calendar days from delivery. Return freight expenses belong to the Buyer. The return address is assigned individually by Client Care upon request as return depots vary. Approved refunds reflect on the Buyer’s card according to the payment institution’s and bank’s processing schedule.',
       },
     ],
   },
@@ -483,48 +527,46 @@ export const initialPagesCMS: Record<string, CustomerServicePageCMS> = {
     subtitle: 'Client Assistance & Product Care',
     sections: [
       {
-        heading: 'What currency and market does GUTTIANS serve?',
-        body: 'All pricing on this flagship store is displayed in United States Dollars (USD) with United States shipping and tax calculation at checkout.',
+        heading: 'What currency and shipping carriers does GUTTIANS use?',
+        body: 'Pricing is listed in United States Dollars (USD). US deliveries ship via USPS and DHL Express; Türkiye deliveries ship via HEPSİJET, SÜRAT KARGO, DHL eCommerce, Yurtiçi Kargo, and UPS Express Kargo.',
       },
       {
         heading: 'How do I care for mulberry silk and double-faced wool garments?',
         body: 'Each product page provides specific composition and care instructions. We recommend specialist dry cleaning for tailored wool outerwear and silk crepe pieces, and gentle cold hand washing or dry cleaning for fine cashmere knitwear.',
       },
       {
-        heading: 'How can I check stock availability?',
-        body: 'Real-time size availability is displayed on every product detail page. If a size is temporarily unavailable, please contact Client Care for restock inquiries.',
+        heading: 'How do returns and refunds work?',
+        body: 'You may request a return within 14 days of delivery by contacting guttians@gmail.com (24/7). Return shipping is covered by the buyer, the return address is shared upon authorization, and card refund posting times vary by payment institution.',
       },
     ],
   },
   privacy: {
     slug: 'privacy',
     title: 'Privacy Policy',
-    subtitle: 'Client Data Stewardship',
-    notice: 'Legal Review Notice: Have legal counsel review and complete your entity details, data retention disclosures, and US state privacy notices (CCPA/CPRA) before public launch.',
+    subtitle: 'Client Data Stewardship — MUHAMMED ÖZALP / GUTTIANS',
     sections: [
       {
-        heading: 'Information We Collect',
-        body: 'We collect only the information required to process your orders, manage your wishlist or client account, respond to inquiries, and deliver requested newsletter updates.',
+        heading: 'Data Controller & Purpose',
+        body: 'Personal data is processed by MUHAMMED ÖZALP (CİZRE VERGİ DAİRESİ / 6630606152, KALE MAH. MEYDANBAŞI CAD. BEYAZSARAY APT. NO: 91 / C CİZRE / ŞIRNAK) solely to fulfill orders, provide 24/7 client support, and manage requested account or newsletter services.',
       },
       {
         heading: 'Payment Security',
-        body: 'GUTTIANS never stores raw payment card numbers on its servers. All card and digital wallet transactions are handled through PCI-compliant payment infrastructure.',
+        body: 'GUTTIANS never stores raw payment card numbers on its servers. All card transactions are processed securely through PayTR’s PCI-DSS certified payment infrastructure.',
       },
     ],
   },
   terms: {
     slug: 'terms',
     title: 'Terms & Conditions',
-    subtitle: 'Terms of Use & Sale',
-    notice: 'Legal Review Notice: Complete registered business entity name, governing law jurisdiction, and commercial sale terms prior to launch.',
+    subtitle: 'Terms of Use & Commercial Sales Policies',
     sections: [
       {
-        heading: 'Pricing & Orders',
-        body: 'All prices are listed in USD. Orders are subject to product availability and payment authorization.',
+        heading: 'Entity & Commercial Terms',
+        body: 'This website is operated by MUHAMMED ÖZALP under the GUTTIANS brand (CİZRE VERGİ DAİRESİ / 6630606152). All prices are stated in USD and orders are subject to availability and PayTR payment confirmation.',
       },
       {
         heading: 'Intellectual Property',
-        body: 'The GUTTIANS wordmark, editorial photography, garment designs, and website content belong exclusively to GUTTIANS.',
+        body: 'The GUTTIANS wordmark, emblem, editorial photography, garment designs, and website content belong exclusively to GUTTIANS / MUHAMMED ÖZALP.',
       },
     ],
   },
@@ -538,8 +580,8 @@ export const initialPagesCMS: Record<string, CustomerServicePageCMS> = {
         body: 'GUTTIANS is committed to ensuring our digital flagship is accessible to every visitor, supporting keyboard navigation, screen-reader semantics, high-contrast typography, and reduced-motion preferences.',
       },
       {
-        heading: 'Assistance',
-        body: 'If you encounter any accessibility barrier while browsing or placing an order, please contact our Client Care team via the Contact Us page.',
+        heading: 'Assistance (24/7)',
+        body: 'If you encounter any accessibility barrier while browsing or placing an order, please contact guttians@gmail.com or call +90 545 850 33 96 / +44 7846 861639 anytime.',
       },
     ],
   },
@@ -550,12 +592,19 @@ export const initialDiscounts: DiscountCode[] = [];
 export const initialSettings: StoreSettings = {
   storeName: 'GUTTIANS',
   slogan: 'WHERE CIVILIZATION BEGINS.',
+  companyName: 'MUHAMMED ÖZALP',
+  taxOffice: 'CİZRE VERGİ DAİRESİ',
+  taxNumber: '6630606152',
   currency: 'USD',
   market: 'United States',
-  supportEmail: 'clientcare@guttians.com',
-  pressEmail: 'press@guttians.com',
-  studioAddress: 'United States Digital Flagship (Configure Studio Address in Admin)',
-  supportHours: 'Monday – Friday, 9:00 AM – 6:00 PM EST',
+  supportEmail: 'guttians@gmail.com',
+  pressEmail: 'guttians@gmail.com',
+  phoneNumbers: '+90 545 850 33 96 / +44 7846 861639',
+  studioAddress: 'KALE MAH. MEYDANBAŞI CAD. BEYAZSARAY APT. NO: 91 / C CİZRE / ŞIRNAK',
+  supportHours: 'Monday – Sunday: Open 24/7',
+  instagramUrl: 'https://www.instagram.com/guttians/',
+  tiktokUrl: 'https://www.tiktok.com/@guttians',
+  linkedinUrl: 'https://uk.linkedin.com/in/guttians-ltd-31a662298',
   standardShippingRate: 18,
   expressShippingRate: 38,
 };

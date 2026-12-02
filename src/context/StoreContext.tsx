@@ -10,6 +10,7 @@ import type {
   StorePublicPayload,
   StoreSettings,
 } from '../types';
+import type { Language } from '../i18n';
 
 export interface AuthUser {
   id: string;
@@ -28,6 +29,10 @@ interface StoreContextValue {
   pages: Record<string, CustomerServicePageCMS>;
   settings: StoreSettings | null;
   refreshStore: () => Promise<void>;
+
+  // Language (EN / TR)
+  lang: Language;
+  setLang: (lang: Language) => void;
 
   // Navigation
   path: string;
@@ -81,6 +86,7 @@ const CART_KEY = 'guttians_cart_v1';
 const WISHLIST_KEY = 'guttians_wishlist_v1';
 const RECENT_KEY = 'guttians_recent_v1';
 const SEARCH_KEY = 'guttians_searches_v1';
+const LANG_KEY = 'guttians_lang_v1';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -99,6 +105,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [currentUrl, setCurrentUrl] = useState<string>(
     () => window.location.pathname + window.location.search
   );
+
+  const [lang, setLangState] = useState<Language>(() => {
+    const saved = readStorage<string>(LANG_KEY, 'en');
+    return saved === 'tr' ? 'tr' : 'en';
+  });
+
+  const setLang = useCallback((next: Language) => {
+    setLangState(next);
+    try {
+      window.localStorage.setItem(LANG_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const [cart, setCart] = useState<CartItem[]>(() => readStorage<CartItem[]>(CART_KEY, []));
   const [wishlist, setWishlist] = useState<string[]>(() => readStorage<string[]>(WISHLIST_KEY, []));
@@ -356,6 +380,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     pages: storeData?.pages ?? {},
     settings: storeData?.settings ?? null,
     refreshStore,
+    lang,
+    setLang,
     path: parsedUrl.path,
     searchParams: parsedUrl.searchParams,
     navigate,

@@ -3,13 +3,15 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import type { SizeCode } from '../types';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
+import { localizeCategory, UI_TEXT } from '../i18n';
 
 type SortOption = 'featured' | 'newest' | 'bestselling' | 'price_asc' | 'price_desc';
 
 const ALL_SIZES: SizeCode[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) {
-  const { products, collections, categories, searchParams, navigate } = useStore();
+  const { products, collections, categories, searchParams, navigate, lang } = useStore();
+  const t = UI_TEXT[lang].collections;
 
   const initialCategory = searchParams.get('category') || 'All';
   const initialCollection =
@@ -135,20 +137,18 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
     currentCollectionObj?.bannerImage || '/src/assets/images/hero_atelier_ivory_1796155629492.jpg';
 
   const pageTitle = urlQ
-    ? `Search: “${urlQ}”`
+    ? `${lang === 'tr' ? 'Arama' : 'Search'}: “${urlQ}”`
     : activeCategory !== 'All'
-    ? activeCategory
-    : currentCollectionObj?.name || 'All Collections';
+    ? localizeCategory(activeCategory, lang)
+    : currentCollectionObj?.name || t.allCollections;
 
-  const pageDescription =
-    currentCollectionObj?.description ||
-    'Contemporary silhouettes crafted in mulberry silk, virgin wool, and fine cashmere.';
+  const pageDescription = currentCollectionObj?.description || t.defaultDesc;
 
   const FilterPanel = (
     <div className="space-y-8 text-sm">
       {/* Category */}
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">Category</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">{t.category}</p>
         <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
           {['All', ...categories.map((c) => c.name)].map((catName) => (
             <button
@@ -164,7 +164,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
                   : 'text-[#34312E]/75 hover:text-[#171717]'
               }`}
             >
-              {catName}
+              {localizeCategory(catName, lang)}
             </button>
           ))}
         </div>
@@ -172,7 +172,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
 
       {/* Collection */}
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">Collection</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">{t.collection}</p>
         <div className="space-y-2">
           {['All', ...collections.map((c) => c.name)].map((colName) => (
             <button
@@ -188,7 +188,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
                   : 'text-[#34312E]/75 hover:text-[#171717]'
               }`}
             >
-              {colName}
+              {colName === 'All' ? localizeCategory('All', lang) : colName}
             </button>
           ))}
         </div>
@@ -196,7 +196,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
 
       {/* Size */}
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">Size</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">{t.size}</p>
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
@@ -207,7 +207,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
                 : 'border-[#171717]/20 text-[#34312E]'
             }`}
           >
-            All
+            {localizeCategory('All', lang)}
           </button>
           {ALL_SIZES.map((s) => (
             <button
@@ -228,7 +228,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
 
       {/* Color */}
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">Color</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">{t.color}</p>
         <div className="space-y-2">
           <button
             type="button"
@@ -237,7 +237,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
               selectedColor === 'All' ? 'text-[#171717] font-medium underline' : 'text-[#34312E]/75'
             }`}
           >
-            All Shades
+            {t.allShades}
           </button>
           {uniqueColors.map(([name, hex]) => (
             <button
@@ -260,7 +260,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
 
       {/* Style */}
       <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">Style</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">{t.style}</p>
         <div className="space-y-1.5">
           {['All', ...uniqueStyles].map((st) => (
             <button
@@ -271,7 +271,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
                 selectedStyle === st ? 'text-[#171717] font-medium underline' : 'text-[#34312E]/80'
               }`}
             >
-              {st}
+              {st === 'All' ? localizeCategory('All', lang) : st}
             </button>
           ))}
         </div>
@@ -280,7 +280,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
       {/* Max Price */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88]">Max Price</span>
+          <span className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88]">{t.maxPrice}</span>
           <span className="text-xs tabular-nums text-[#171717]">${maxPrice.toLocaleString()}</span>
         </div>
         <input
@@ -302,7 +302,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
           onChange={(e) => setOnlyInStock(e.target.checked)}
           className="accent-[#171717]"
         />
-        <span>In Stock Only</span>
+        <span>{t.inStockOnly}</span>
       </label>
 
       <button
@@ -310,7 +310,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
         onClick={clearFilters}
         className="w-full py-2.5 border border-[#171717]/25 text-xs uppercase tracking-[0.16em] text-[#171717] hover:bg-[#171717] hover:text-[#F5F2EC] transition-colors cursor-pointer"
       >
-        Reset All Filters
+        {t.resetFilters}
       </button>
     </div>
   );
@@ -328,7 +328,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/20" />
         <div className="relative z-10 max-w-[1440px] mx-auto h-full px-6 md:px-10 pb-10 flex flex-col justify-end">
           <p className="text-[11px] uppercase tracking-[0.24em] text-[#E8E1D7] mb-2">
-            GUTTIANS Wardrobe
+            {t.wardrobe}
           </p>
           <h1 className="font-editorial text-4xl md:text-5xl text-[#FFFFFF]">{pageTitle}</h1>
           <p className="mt-2 text-sm text-[#F5F2EC]/85 max-w-xl">{pageDescription}</p>
@@ -345,16 +345,16 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
               className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#171717] lg:hidden py-2 cursor-pointer"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>Filters</span>
+              <span>{t.filters}</span>
             </button>
             <span className="text-xs text-[#34312E]/75 tabular-nums">
-              {filtered.length} {filtered.length === 1 ? 'Piece' : 'Pieces'}
+              {filtered.length} {filtered.length === 1 ? t.piece : t.pieces}
             </span>
           </div>
 
           <div className="flex items-center gap-3">
             <label htmlFor="sort-select" className="text-xs uppercase tracking-[0.14em] text-[#34312E]/70">
-              Sort:
+              {t.sort}
             </label>
             <select
               id="sort-select"
@@ -362,11 +362,11 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="bg-transparent border border-[#171717]/20 px-3 py-1.5 text-xs text-[#171717] focus:outline-none cursor-pointer"
             >
-              <option value="featured">Featured</option>
-              <option value="newest">Newest</option>
-              <option value="bestselling">Bestselling</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
+              <option value="featured">{t.featured}</option>
+              <option value="newest">{t.newest}</option>
+              <option value="bestselling">{t.bestselling}</option>
+              <option value="price_asc">{t.priceAsc}</option>
+              <option value="price_desc">{t.priceDesc}</option>
             </select>
           </div>
         </div>
@@ -383,7 +383,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
         {drawerOpen && (
           <div className="fixed inset-0 z-50 bg-[#F5F2EC] p-6 overflow-y-auto lg:hidden">
             <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#171717]/10">
-              <h2 className="font-editorial text-2xl">Filter Wardrobe</h2>
+              <h2 className="font-editorial text-2xl">{t.filterWardrobe}</h2>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
@@ -399,7 +399,7 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
               onClick={() => setDrawerOpen(false)}
               className="mt-6 w-full py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em]"
             >
-              Show {filtered.length} Results
+              {t.showResults(filtered.length)}
             </button>
           </div>
         )}
@@ -408,18 +408,14 @@ export function CollectionPage({ collectionSlug }: { collectionSlug?: string }) 
         <div className="lg:col-span-9">
           {filtered.length === 0 ? (
             <div className="py-24 text-center max-w-md mx-auto">
-              <h2 className="font-editorial text-3xl text-[#171717] mb-3">
-                No pieces match your current selection
-              </h2>
-              <p className="text-sm text-[#34312E]/75 mb-8">
-                Clear one or more filters to explore the complete GUTTIANS collection.
-              </p>
+              <h2 className="font-editorial text-3xl text-[#171717] mb-3">{t.noMatch}</h2>
+              <p className="text-sm text-[#34312E]/75 mb-8">{t.noMatchSub}</p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] cursor-pointer"
               >
-                Clear All Filters
+                {t.resetFilters}
               </button>
             </div>
           ) : (
