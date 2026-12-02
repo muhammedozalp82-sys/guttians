@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --guttians-ivory: #F5F2EC;
+    --guttians-beige: #E8E1D7;
+    --guttians-taupe: #A99A88;
+    --guttians-black: #171717;
+    --guttians-charcoal: #34312E;
+    --guttians-white: #FFFFFF;
+    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--guttians-ivory);
+    color: var(--guttians-charcoal);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--guttians-ivory);
+    color: var(--guttians-charcoal);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-sans-ui {
+  font-family: var(--font-sans);
+}
+
+/* Marquee subtle continuous scroll */
+@keyframes guttians-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-guttians-marquee {
+  display: flex;
+  width: max-content;
+  animation: guttians-marquee 38s linear infinite;
+}
+
+.animate-guttians-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-guttians-marquee {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Editorial scrollbar hiding for carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

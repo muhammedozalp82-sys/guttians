@@ -1,0 +1,6 @@
+{
+  "name": "GUTTIANS — Luxury Womenswear",
+  "description": "GUTTIANS contemporary luxury womenswear digital flagship. Where Civilization Begins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
