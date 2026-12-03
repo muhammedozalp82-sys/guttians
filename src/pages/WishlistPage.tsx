@@ -10,17 +10,17 @@ export function WishlistPage() {
   const isTr = lang === 'tr';
 
   return (
-    <div className="pt-28 pb-24 px-5 md:px-10 max-w-[1440px] mx-auto min-h-[75vh]">
-      <div className="mb-10 pb-6 border-b border-[#171717]/10 flex items-end justify-between">
+    <div className="pt-32 pb-24 px-5 md:px-10 max-w-[1440px] mx-auto min-h-[75vh] bg-[var(--g-canvas)] text-[var(--g-text)]">
+      <div className="mb-10 pb-6 border-b border-[var(--g-border)] flex items-end justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--g-text-muted)] mb-2">
             {isTr ? 'Kaydedilen Parçalar' : 'Saved Pieces'}
           </p>
-          <h1 className="font-editorial text-4xl md:text-5xl text-[#171717]">
+          <h1 className="font-editorial text-4xl md:text-5xl text-[var(--g-text)]">
             {isTr ? 'Favorilerim' : 'Wishlist'}
           </h1>
         </div>
-        <span className="text-xs text-[#34312E]/75 tabular-nums">
+        <span className="text-xs text-[var(--g-text-muted)] tabular-nums">
           {savedProducts.length}{' '}
           {isTr ? 'parça' : savedProducts.length === 1 ? 'piece' : 'pieces'}
         </span>
@@ -28,10 +28,10 @@ export function WishlistPage() {
 
       {savedProducts.length === 0 ? (
         <div className="py-20 text-center max-w-md mx-auto">
-          <h2 className="font-editorial text-3xl text-[#171717] mb-3">
+          <h2 className="font-editorial text-3xl text-[var(--g-text)] mb-3">
             {isTr ? 'Favori listeniz şu an boş' : 'Your wishlist is currently empty'}
           </h2>
-          <p className="text-sm text-[#34312E]/75 mb-8">
+          <p className="text-sm text-[var(--g-text-muted)] mb-8">
             {isTr
               ? 'Daha sonra incelemek üzere beğendiğiniz silüetleri favorilerinize ekleyebilirsiniz.'
               : 'Save silhouettes while browsing to keep them close for later consideration.'}
@@ -39,7 +39,7 @@ export function WishlistPage() {
           <button
             type="button"
             onClick={() => navigate('/collections')}
-            className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
+            className="px-7 py-3 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-xs uppercase tracking-[0.2em] cursor-pointer"
           >
             {isTr ? 'Koleksiyonu Keşfet' : 'Explore Collection'}
           </button>
@@ -56,13 +56,16 @@ export function WishlistPage() {
 }
 
 export function AccountPage() {
-  const { customerToken, customerUser, setCustomerAuth, navigate, lang } = useStore();
+  const { customerToken, customerUser, setCustomerAuth, navigate, lang, countryCode } = useStore();
   const isTr = lang === 'tr';
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [resetRequested, setResetRequested] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
   const [error, setError] = useState('');
   const [orders, setOrders] = useState<OrderRecord[]>([]);
 
@@ -81,9 +84,55 @@ export function AccountPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setStatusMsg('');
+
+    if (mode === 'reset') {
+      try {
+        if (!resetRequested) {
+          const res = await fetch('/api/auth/reset-request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, lang }),
+          });
+          const data = (await res.json()) as { error?: string };
+          if (!res.ok) {
+            setError(data.error || 'Unable to send reset code.');
+            return;
+          }
+          setResetRequested(true);
+          setStatusMsg(
+            isTr
+              ? 'E-posta adresiniz kayıtlıysa doğrulama kodu gönderildi.'
+              : 'If this email is registered, a verification code has been sent.'
+          );
+        } else {
+          const res = await fetch('/api/auth/reset-confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code: resetCode, newPassword: password }),
+          });
+          const data = (await res.json()) as { error?: string };
+          if (!res.ok) {
+            setError(data.error || 'Unable to reset password.');
+            return;
+          }
+          setMode('login');
+          setResetRequested(false);
+          setResetCode('');
+          setPassword('');
+          setStatusMsg(isTr ? 'Şifreniz güncellendi, giriş yapabilirsiniz.' : 'Password updated. Please sign in.');
+        }
+      } catch {
+        setError(isTr ? 'İşlem tamamlanamadı.' : 'Request failed.');
+      }
+      return;
+    }
+
     const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
     const body =
-      mode === 'login' ? { email, password } : { firstName, lastName, email, password };
+      mode === 'login'
+        ? { email, password }
+        : { firstName, lastName, email, password, preferredCountry: countryCode, preferredLang: lang };
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -107,38 +156,38 @@ export function AccountPage() {
 
   if (customerUser && customerToken) {
     return (
-      <div className="pt-28 pb-24 px-6 max-w-4xl mx-auto min-h-[75vh]">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-[#171717]/10">
+      <div className="pt-32 pb-24 px-6 max-w-4xl mx-auto min-h-[75vh] bg-[var(--g-canvas)] text-[var(--g-text)]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-[var(--g-border)]">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--g-text-muted)] mb-2">
               {isTr ? 'Müşteri Hesabı' : 'Client Account'}
             </p>
-            <h1 className="font-editorial text-4xl text-[#171717]">
+            <h1 className="font-editorial text-4xl text-[var(--g-text)]">
               {isTr ? 'Hoş Geldiniz' : 'Welcome'}, {customerUser.firstName} {customerUser.lastName}
             </h1>
-            <p className="text-xs text-[#34312E]/75 mt-1">{customerUser.email}</p>
+            <p className="text-xs text-[var(--g-text-muted)] mt-1">{customerUser.email}</p>
           </div>
           <button
             type="button"
             onClick={() => setCustomerAuth(null, null)}
-            className="px-5 py-2 border border-[#171717]/25 text-xs uppercase tracking-[0.16em] cursor-pointer self-start"
+            className="px-5 py-2 border border-[var(--g-border)] text-xs uppercase tracking-[0.16em] cursor-pointer self-start hover:border-[var(--g-text)]"
           >
             {isTr ? 'Çıkış Yap' : 'Sign Out'}
           </button>
         </div>
 
-        <h2 className="font-editorial text-2xl text-[#171717] mb-4">
+        <h2 className="font-editorial text-2xl text-[var(--g-text)] mb-4">
           {isTr ? 'Sipariş Geçmişi' : 'Order History'}
         </h2>
         {orders.length === 0 ? (
-          <div className="border border-[#171717]/10 p-8 text-center">
-            <p className="text-sm text-[#34312E]/75 mb-4">
+          <div className="border border-[var(--g-border)] p-8 text-center">
+            <p className="text-sm text-[var(--g-text-muted)] mb-4">
               {isTr ? 'Henüz bir sipariş oluşturmadınız.' : 'You have not placed any orders yet.'}
             </p>
             <button
               type="button"
               onClick={() => navigate('/collections')}
-              className="px-6 py-2.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] cursor-pointer"
+              className="px-6 py-2.5 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-xs uppercase tracking-[0.18em] cursor-pointer"
             >
               {isTr ? 'Koleksiyonları İncele' : 'Browse Collections'}
             </button>
@@ -146,15 +195,16 @@ export function AccountPage() {
         ) : (
           <div className="space-y-4">
             {orders.map((ord) => (
-              <div key={ord.id} className="border border-[#171717]/15 p-5 flex justify-between items-center">
+              <div key={ord.id} className="border border-[var(--g-border)] p-5 flex justify-between items-center">
                 <div>
-                  <p className="font-medium text-sm text-[#171717] tabular-nums">{ord.orderNumber}</p>
-                  <p className="text-xs text-[#34312E]/75">
+                  <p className="font-medium text-sm text-[var(--g-text)] tabular-nums">{ord.orderNumber}</p>
+                  <p className="text-xs text-[var(--g-text-muted)]">
                     {new Date(ord.createdAt).toLocaleDateString(isTr ? 'tr-TR' : 'en-US')} ·{' '}
                     {isTr ? 'Durum' : 'Status'}: {ord.status}
+                    {ord.trackingNumber ? ` · ${ord.carrierName || 'Track'}: ${ord.trackingNumber}` : ''}
                   </p>
                 </div>
-                <span className="text-sm tabular-nums text-[#171717]">{formatUSD(ord.total)}</span>
+                <span className="text-sm tabular-nums text-[var(--g-text)]">{formatUSD(ord.total)}</span>
               </div>
             ))}
           </div>
@@ -164,15 +214,25 @@ export function AccountPage() {
   }
 
   return (
-    <div className="pt-28 pb-24 px-6 max-w-md mx-auto min-h-[75vh]">
-      <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88] mb-2 text-center">
+    <div className="pt-32 pb-24 px-6 max-w-md mx-auto min-h-[75vh] bg-[var(--g-canvas)] text-[var(--g-text)]">
+      <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--g-text-muted)] mb-2 text-center">
         {isTr ? 'Müşteri Girişi' : 'Client Access'}
       </p>
-      <h1 className="font-editorial text-4xl text-[#171717] text-center mb-8">
-        {mode === 'login' ? (isTr ? 'Giriş Yap' : 'Sign In') : isTr ? 'Hesap Oluştur' : 'Create Account'}
+      <h1 className="font-editorial text-4xl text-[var(--g-text)] text-center mb-8">
+        {mode === 'login'
+          ? isTr
+            ? 'Giriş Yap'
+            : 'Sign In'
+          : mode === 'register'
+          ? isTr
+            ? 'Hesap Oluştur'
+            : 'Create Account'
+          : isTr
+          ? 'Şifre Sıfırlama'
+          : 'Reset Password'}
       </h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4 border border-[#171717]/15 p-7 bg-[#E8E1D7]/30">
+      <form onSubmit={handleSubmit} className="space-y-4 border border-[var(--g-border)] p-7 bg-[var(--g-surface)]">
         {mode === 'register' && (
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -181,7 +241,7 @@ export function AccountPage() {
               placeholder={isTr ? 'Ad' : 'First Name'}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              className="px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
+              className="px-3.5 py-3 bg-[var(--g-canvas)] border border-[var(--g-border)] text-sm focus:outline-none focus:border-[var(--g-text)]"
             />
             <input
               required
@@ -189,7 +249,7 @@ export function AccountPage() {
               placeholder={isTr ? 'Soyad' : 'Last Name'}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
-              className="px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
+              className="px-3.5 py-3 bg-[var(--g-canvas)] border border-[var(--g-border)] text-sm focus:outline-none focus:border-[var(--g-text)]"
             />
           </div>
         )}
@@ -199,23 +259,58 @@ export function AccountPage() {
           placeholder={isTr ? 'E-posta adresi' : 'Email address'}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
+          className="w-full px-3.5 py-3 bg-[var(--g-canvas)] border border-[var(--g-border)] text-sm focus:outline-none focus:border-[var(--g-text)]"
         />
-        <input
-          required
-          type="password"
-          minLength={8}
-          placeholder={isTr ? 'Şifre (en az 8 karakter)' : 'Password (8+ characters)'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full px-3.5 py-3 bg-[#F5F2EC] border border-[#171717]/20 text-sm focus:outline-none focus:border-[#171717]"
-        />
-        {error && <p className="text-xs text-rose-700">{error}</p>}
+        {mode === 'reset' && resetRequested && (
+          <input
+            required
+            type="text"
+            placeholder={isTr ? '6 haneli doğrulama kodu' : '6-digit verification code'}
+            value={resetCode}
+            onChange={(e) => setResetCode(e.target.value)}
+            className="w-full px-3.5 py-3 bg-[var(--g-canvas)] border border-[var(--g-border)] text-sm focus:outline-none focus:border-[var(--g-text)]"
+          />
+        )}
+        {(mode !== 'reset' || resetRequested) && (
+          <input
+            required
+            type="password"
+            minLength={8}
+            placeholder={
+              mode === 'reset'
+                ? isTr
+                  ? 'Yeni şifre (8+ karakter)'
+                  : 'New password (8+ characters)'
+                : isTr
+                ? 'Şifre (en az 8 karakter)'
+                : 'Password (8+ characters)'
+            }
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full px-3.5 py-3 bg-[var(--g-canvas)] border border-[var(--g-border)] text-sm focus:outline-none focus:border-[var(--g-text)]"
+          />
+        )}
+        {statusMsg && <p className="text-xs text-[var(--g-text)]">{statusMsg}</p>}
+        {error && <p className="text-xs text-[var(--g-text)] underline">{error}</p>}
         <button
           type="submit"
-          className="w-full py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
+          className="w-full py-3.5 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-xs uppercase tracking-[0.2em] cursor-pointer"
         >
-          {mode === 'login' ? (isTr ? 'Giriş Yap' : 'Sign In') : isTr ? 'Hesap Oluştur' : 'Create Account'}
+          {mode === 'login'
+            ? isTr
+              ? 'Giriş Yap'
+              : 'Sign In'
+            : mode === 'register'
+            ? isTr
+              ? 'Hesap Oluştur'
+              : 'Create Account'
+            : resetRequested
+            ? isTr
+              ? 'Şifreyi Güncelle'
+              : 'Update Password'
+            : isTr
+            ? 'Sıfırlama Kodu Gönder'
+            : 'Send Reset Code'}
         </button>
       </form>
 
@@ -224,27 +319,34 @@ export function AccountPage() {
           type="button"
           onClick={() => {
             setError('');
+            setStatusMsg('');
             setMode(mode === 'login' ? 'register' : 'login');
           }}
-          className="underline underline-offset-4 text-[#34312E] hover:text-[#171717] cursor-pointer"
+          className="underline underline-offset-4 text-[var(--g-text-secondary)] hover:text-[var(--g-text)] cursor-pointer block mx-auto"
         >
           {mode === 'login'
             ? isTr
               ? 'GUTTIANS’ta yeni misiniz? Hesap oluşturun'
               : 'New to GUTTIANS? Create an account'
             : isTr
-              ? 'Zaten hesabınız var mı? Giriş yapın'
-              : 'Already have an account? Sign in'}
+            ? 'Giriş ekranına dön'
+            : 'Back to Sign In'}
         </button>
-        <div>
+
+        {mode !== 'reset' && (
           <button
             type="button"
-            onClick={() => navigate('/admin')}
-            className="text-[#34312E]/65 hover:text-[#171717] cursor-pointer"
+            onClick={() => {
+              setError('');
+              setStatusMsg('');
+              setResetRequested(false);
+              setMode('reset');
+            }}
+            className="text-[var(--g-text-muted)] hover:text-[var(--g-text)] cursor-pointer"
           >
-            {isTr ? 'Yönetim Stüdyosu →' : 'Administration Studio →'}
+            {isTr ? 'Şifremi Unuttum' : 'Forgot Password?'}
           </button>
-        </div>
+        )}
       </div>
     </div>
   );

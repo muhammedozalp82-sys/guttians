@@ -49,27 +49,27 @@ export function OrderConfirmationPage() {
   }, [checkStatus]);
 
   return (
-    <div className="pt-28 pb-24 px-6 bg-[#F5F2EC] text-[#34312E] min-h-[80vh]">
+    <div className="pt-32 pb-24 px-6 bg-[var(--g-canvas)] text-[var(--g-text)] min-h-[80vh]">
       <div className="max-w-2xl mx-auto">
         {loading ? (
           <div className="text-center py-20">
-            <p className="font-editorial text-3xl text-[#171717]">
+            <p className="font-editorial text-3xl text-[var(--g-text)]">
               {isTr ? 'PayTR Ödeme Onayı Doğrulanıyor...' : 'Verifying PayTR Confirmation...'}
             </p>
           </div>
         ) : error || !order ? (
-          <div className="border border-[#171717]/15 p-8 md:p-12 text-center space-y-5">
-            <AlertCircle className="w-8 h-8 text-[#171717] mx-auto" strokeWidth={1.4} />
-            <h1 className="font-editorial text-3xl text-[#171717]">
+          <div className="border border-[var(--g-border)] p-8 md:p-12 text-center space-y-5">
+            <AlertCircle className="w-8 h-8 text-[var(--g-text)] mx-auto" strokeWidth={1.4} />
+            <h1 className="font-editorial text-3xl text-[var(--g-text)]">
               {isTr ? 'Sipariş Doğrulama Beklemede' : 'Order Verification Pending'}
             </h1>
-            <p className="text-sm text-[#34312E]/80">{error}</p>
+            <p className="text-sm text-[var(--g-text-muted)]">{error}</p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               {oid && (
                 <button
                   type="button"
                   onClick={checkStatus}
-                  className="inline-flex items-center gap-2 px-6 py-3 border border-[#171717] text-xs uppercase tracking-[0.18em] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 border border-[var(--g-text)] text-xs uppercase tracking-[0.18em] cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>{isTr ? 'Durumu Tekrar Kontrol Et' : 'Check Status Again'}</span>
@@ -78,31 +78,31 @@ export function OrderConfirmationPage() {
               <button
                 type="button"
                 onClick={() => navigate('/collections')}
-                className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
+                className="px-7 py-3 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-xs uppercase tracking-[0.2em] cursor-pointer"
               >
                 {isTr ? 'Mağazaya Dön' : 'Return to Storefront'}
               </button>
             </div>
           </div>
         ) : (
-          <div className="border border-[#171717]/15 bg-[#E8E1D7]/30 p-8 md:p-12 space-y-8">
-            <div className="text-center space-y-3 pb-8 border-b border-[#171717]/10">
-              <CheckCircle2 className="w-9 h-9 text-[#171717] mx-auto" strokeWidth={1.4} />
-              <p className="text-[11px] uppercase tracking-[0.24em] text-[#A99A88]">
+          <div className="border border-[var(--g-border)] bg-[var(--g-surface)] p-8 md:p-12 space-y-8">
+            <div className="text-center space-y-3 pb-8 border-b border-[var(--g-border)]">
+              <CheckCircle2 className="w-9 h-9 text-[var(--g-text)] mx-auto" strokeWidth={1.4} />
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--g-text-muted)]">
                 {isTr ? 'Sipariş Onaylandı' : 'Order Confirmed'}
               </p>
-              <h1 className="font-editorial text-4xl text-[#171717]">
+              <h1 className="font-editorial text-4xl text-[var(--g-text)]">
                 {isTr ? `Teşekkürler, ${order.customer.firstName}.` : `Thank you, ${order.customer.firstName}.`}
               </h1>
-              <p className="text-sm text-[#34312E]">
+              <p className="text-sm text-[var(--g-text-secondary)]">
                 {isTr ? (
                   <>
-                    <strong className="text-[#171717] tabular-nums">{order.orderNumber}</strong> numaralı
+                    <strong className="text-[var(--g-text)] tabular-nums">{order.orderNumber}</strong> numaralı
                     siparişiniz PayTR üzerinden onaylandı ve kargo hazırlığına alındı.
                   </>
                 ) : (
                   <>
-                    Order <strong className="text-[#171717] tabular-nums">{order.orderNumber}</strong> is
+                    Order <strong className="text-[var(--g-text)] tabular-nums">{order.orderNumber}</strong> is
                     confirmed via PayTR and preparing for dispatch.
                   </>
                 )}
@@ -115,31 +115,45 @@ export function OrderConfirmationPage() {
                   <span>
                     {item.name} ({item.color}, {item.size}) × {item.quantity}
                   </span>
-                  <span className="tabular-nums text-[#171717]">
+                  <span className="tabular-nums text-[var(--g-text)]">
                     {formatUSD(item.price * item.quantity)}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="pt-4 border-t border-[#171717]/10 space-y-2 text-sm">
+            <div className="pt-4 border-t border-[var(--g-border)] space-y-2 text-sm">
               <div className="flex justify-between">
                 <span>
                   {isTr ? 'Kargo' : 'Shipping'} ({order.shippingMethod})
                 </span>
                 <span className="tabular-nums">{formatUSD(order.shippingCost)}</span>
               </div>
-              <div className="flex justify-between font-medium text-base text-[#171717] pt-2 border-t border-[#171717]/10">
-                <span>{isTr ? 'Ödenen Toplam (USD)' : 'Total Paid (USD)'}</span>
+              {order.taxAmount > 0 && (
+                <div className="flex justify-between text-xs text-[var(--g-text-muted)]">
+                  <span>{isTr ? 'Vergi' : 'Tax'}</span>
+                  <span className="tabular-nums">{formatUSD(order.taxAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-medium text-base text-[var(--g-text)] pt-2 border-t border-[var(--g-border)]">
+                <span>{isTr ? 'Ödenen Toplam (USD)' : 'Total Settled (USD)'}</span>
                 <span className="tabular-nums">{formatUSD(order.total)}</span>
               </div>
+              {order.displayCurrency && order.displayCurrency !== 'USD' && order.displayTotal && (
+                <div className="flex justify-between text-xs text-[var(--g-text-muted)]">
+                  <span>{isTr ? 'Yerel Para Birimi Karşılığı' : 'Display Currency Reference'}</span>
+                  <span className="tabular-nums">
+                    {order.displayTotal.toFixed(2)} {order.displayCurrency}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="text-center pt-4">
               <button
                 type="button"
                 onClick={() => navigate('/collections')}
-                className="px-8 py-3.5 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] cursor-pointer"
+                className="px-8 py-3.5 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-xs uppercase tracking-[0.2em] cursor-pointer"
               >
                 {isTr ? 'Koleksiyonları Keşfetmeye Devam Et' : 'Continue Exploring'}
               </button>

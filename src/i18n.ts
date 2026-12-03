@@ -1,6 +1,74 @@
-import type { CustomerServicePageCMS, StoreSettings } from './types';
+import type {
+  CustomerServicePageCMS,
+  CustomerServicePageSection,
+  HomepageCMS,
+  Product,
+  StoreSettings,
+} from './types';
+import {
+  getGlobalUiString,
+  isRtlLanguage,
+  LANGUAGE_LABELS,
+  MULTILANG_NAV_OVERRIDES,
+} from './locales/translations';
 
-export type Language = 'en' | 'tr';
+export type Language = string;
+export { getGlobalUiString, isRtlLanguage, LANGUAGE_LABELS };
+
+export function resolveUiLocale(lang: Language): 'en' | 'tr' {
+  return lang === 'tr' ? 'tr' : 'en';
+}
+
+export function getUiText(lang: Language) {
+  const base = UI_TEXT[resolveUiLocale(lang)];
+  const ov = MULTILANG_NAV_OVERRIDES[lang];
+  if (!ov) return base;
+  return {
+    ...base,
+    nav: {
+      ...base.nav,
+      ...(ov.newArrivals ? { newArrivals: ov.newArrivals } : {}),
+      ...(ov.clothing ? { clothing: ov.clothing } : {}),
+      ...(ov.collections ? { collections: ov.collections } : {}),
+      ...(ov.about ? { about: ov.about } : {}),
+      ...(ov.search ? { search: ov.search } : {}),
+      ...(ov.account ? { account: ov.account } : {}),
+      ...(ov.wishlist ? { wishlist: ov.wishlist } : {}),
+      ...(ov.bag ? { bag: ov.bag } : {}),
+    },
+    product: {
+      ...base.product,
+      ...(ov.addToBag ? { addToBag: ov.addToBag } : {}),
+      ...(ov.outOfStock ? { outOfStock: ov.outOfStock } : {}),
+    },
+    cart: {
+      ...base.cart,
+      ...(ov.subtotal ? { subtotal: ov.subtotal } : {}),
+      ...(ov.proceedCheckout ? { proceedCheckout: ov.proceedCheckout } : {}),
+      ...(ov.exploreCollection ? { exploreCollection: ov.exploreCollection } : {}),
+    },
+    checkout: {
+      ...base.checkout,
+      ...(ov.checkoutTitle ? { title: ov.checkoutTitle } : {}),
+      ...(ov.continuePayment ? { continuePayment: ov.continuePayment } : {}),
+      ...(ov.orderSummary ? { orderSummary: ov.orderSummary } : {}),
+    },
+  };
+}
+
+export function localizeProduct(product: Product, lang: Language): Product {
+  const tr = product.translations?.[lang];
+  if (!tr) return product;
+  return {
+    ...product,
+    name: tr.name || product.name,
+    description: tr.description || product.description,
+    composition: tr.composition || product.composition,
+    careInstructions: tr.careInstructions || product.careInstructions,
+    seoTitle: tr.seoTitle || product.seoTitle,
+    seoDescription: tr.seoDescription || product.seoDescription,
+  };
+}
 
 const CATEGORY_TR: Record<string, string> = {
   'New Arrivals': 'Yeni Gelenler',
@@ -22,14 +90,166 @@ const CATEGORY_TR: Record<string, string> = {
   Coats: 'Kabanlar',
   Jackets: 'Ceketler',
   'Matching Sets': 'Takımlar',
+  'Co-Ord Sets': 'Koordineli Takımlar',
   'Two-Piece Sets': 'İkili Takımlar',
   Eveningwear: 'Abiye & Gece',
+  Occasionwear: 'Özel Gün & Davet',
+  Essentials: 'Temel Parçalar',
   All: 'Tümü',
+};
+
+const COLOR_TR: Record<string, string> = {
+  'Warm Ivory': 'Sıcak Fildişi',
+  'Warm Taupe': 'Sıcak Vizon',
+  'Champagne Beige': 'Şampanya Bej',
+  'Rich Black': 'Koyu Siyah',
+  'Soft Beige': 'Yumuşak Bej',
+  Charcoal: 'Antrasit',
+  Ivory: 'Fildişi',
+  Black: 'Siyah',
+  Beige: 'Bej',
+  Cream: 'Krem',
+  Espresso: 'Espresso',
+  Oatmeal: 'Yulaf Beji',
+  Navy: 'Lacivert',
+  White: 'Beyaz',
+  Default: 'Standart',
+};
+
+const STYLE_TR: Record<string, string> = {
+  Architectural: 'Mimari',
+  Draped: 'Dökümlü',
+  Minimalist: 'Minimalist',
+  Tailored: 'Özel Dikim',
+  Evening: 'Gece & Abiye',
+  Fluid: 'Akışkan',
+  Structured: 'Yapılandırılmış',
 };
 
 export function localizeCategory(name: string, lang: Language): string {
   if (lang === 'en') return name;
   return CATEGORY_TR[name] || name;
+}
+
+export function localizeColor(name: string, lang: Language): string {
+  if (lang === 'en') return name;
+  return COLOR_TR[name] || name;
+}
+
+export function localizeStyle(name: string, lang: Language): string {
+  if (lang === 'en') return name;
+  return STYLE_TR[name] || name;
+}
+
+const COLLECTION_DESC_TR: Record<string, string> = {
+  'An exploration of architectural poise, fluid silk draping, and warm limestone palettes designed for modern femininity.':
+    'Modern feminenlik için tasarlanan mimari duruş, akışkan ipek drapeler ve sıcak kireçtaşı tonlarının bir araya geldiği özel seçki.',
+  'Precision double-faced wool coats and structured two-piece suiting built on clean proportion.':
+    'Kusursuz oranlar üzerine inşa edilmiş çift yüzlü yün kabanlar ve yapılandırılmış ikili takımlar.',
+  'Fine-gauge cashmere, bias-cut silk camisoles, and enduring trousers designed to transcend seasons.':
+    'Mevsimlerin ötesinde kullanım sunan ince kaşmir trikolar, verev kesim ipek bluzlar ve zamansız pantolonlar.',
+};
+
+export function localizeCollectionDescription(desc: string | undefined, lang: Language): string {
+  if (!desc) return UI_TEXT[resolveUiLocale(lang)].collections.defaultDesc;
+  if (lang !== 'tr') return desc;
+  return COLLECTION_DESC_TR[desc] || desc;
+}
+
+const HERO_MAP_TR: Record<
+  string,
+  { headline: string; subheading: string; primaryCtaLabel: string; secondaryCtaLabel: string }
+> = {
+  'WHERE CIVILIZATION BEGINS.': {
+    headline: 'WHERE CIVILIZATION BEGINS.',
+    subheading: 'MODERN FEMİNENLİĞİN YENİ İFADESİ.',
+    primaryCtaLabel: 'KOLEKSİYONU KEŞFET',
+    secondaryCtaLabel: 'GUTTIANS’I TANIYIN',
+  },
+  'THE ART OF BEING HER.': {
+    headline: 'KENDİ OLMANIN SANATI.',
+    subheading: 'SESSİZ ZARAFET İÇİN HEYKELTIRAŞ GİBİ İŞLENMİŞ SİLÜETLER.',
+    primaryCtaLabel: 'ABİYE & GECE GİYİM',
+    secondaryCtaLabel: 'YENİ GELENLERİ İNCELE',
+  },
+};
+
+export function localizeHomepage(homepage: HomepageCMS, lang: Language): HomepageCMS {
+  if (lang === 'en') return homepage;
+
+  const heroSlides = homepage.heroSlides.map((slide) => {
+    const tr = HERO_MAP_TR[slide.headline];
+    if (!tr) return slide;
+    return {
+      ...slide,
+      headline: tr.headline,
+      subheading:
+        slide.subheading === 'A NEW EXPRESSION OF MODERN FEMININITY.' ||
+        slide.subheading === 'SCULPTED SILHOUETTES FOR QUIET PRESENCE.'
+          ? tr.subheading
+          : slide.subheading,
+      primaryCtaLabel:
+        slide.primaryCtaLabel === 'EXPLORE COLLECTION' ||
+        slide.primaryCtaLabel === 'SHOP EVENINGWEAR'
+          ? tr.primaryCtaLabel
+          : slide.primaryCtaLabel,
+      secondaryCtaLabel:
+        slide.secondaryCtaLabel === 'DISCOVER GUTTIANS' ||
+        slide.secondaryCtaLabel === 'VIEW NEW ARRIVALS'
+          ? tr.secondaryCtaLabel
+          : slide.secondaryCtaLabel,
+    };
+  });
+
+  const editorialStory =
+    homepage.editorialStory.headline.includes('BEYOND TRENDS.')
+      ? {
+          ...homepage.editorialStory,
+          headline: 'TRENDLERİN ÖTESİNDE.\nZAMANSIZLIĞA DOĞRU.',
+          body: 'GUTTIANS’ta gerçek stilin asla geçici olmadığına inanıyoruz. Stil; kimliğin, özgüvenin ve bireyselliğin en rafine ifadesidir. Her detay, modern feminenliği yeniden tanımlamak için bir fırsattır.',
+          ctaLabel: 'FELSEFEMİZİ KEŞFEDİN',
+        }
+      : homepage.editorialStory;
+
+  const campaignBanner =
+    homepage.campaignBanner.headline === 'THE ART OF BEING HER.'
+      ? {
+          ...homepage.campaignBanner,
+          headline: 'KENDİ OLMANIN SANATI.',
+          description: 'Özgüven zamansızdır. Zarafet bir duruştur.',
+          ctaLabel: 'KAMPANYAYI KEŞFET',
+        }
+      : homepage.campaignBanner;
+
+  return {
+    ...homepage,
+    heroSlides,
+    editorialStory,
+    campaignBanner,
+  };
+}
+
+const ABOUT_SECTIONS_TR: Record<string, { heading: string; body: string }> = {
+  'Modern Femininity & Quiet Presence': {
+    heading: 'Modern Feminenlik ve Sessiz Zarafet',
+    body: 'GUTTIANS; modern feminenlik, zamansız şıklık, çağdaş uygarlık, sanatsal ifade ve sofistike modanın kesişim noktasını temsil eder. Geçici trendleri takip etmek zorunda kalmadan stili hisseden kadınlar için tasarlanan her parça, temiz mimari oranlar ve kalıcı konfor etrafında şekillenir.',
+  },
+  'Form, Proportion & Restraint': {
+    heading: 'Form, Oran ve Yalınlık',
+    body: 'Gösterişli süslemeler yerine tasarım dilimiz; özenli drapelere, sıcak doğal tonlara ve kusursuz terziliğe dayanır. Her silüet gündelik anlardan özel davetlere zahmetsizce eşlik edecek biçimde; bir yaşam tarzını, bir duruşu ve bireyselliği ortaya koyar.',
+  },
+  'Built for the Contemporary Wardrobe': {
+    heading: 'Çağdaş Gardıroplar İçin Tasarlandı',
+    body: 'Akışkan ipek elbiselerden ince dokulu kaşmir trikolara, yapılandırılmış yün dış giyimden koordineli takımlara kadar GUTTIANS parçaları kişisel gardırobunuzun kalıcı temel taşları olarak kurgulanır.',
+  },
+};
+
+export function localizeAboutSections(
+  sections: CustomerServicePageSection[],
+  lang: Language
+): CustomerServicePageSection[] {
+  if (lang === 'en') return sections;
+  return sections.map((sec) => ABOUT_SECTIONS_TR[sec.heading] || sec);
 }
 
 export const CORPORATE_FALLBACK: StoreSettings = {
@@ -536,6 +756,16 @@ export const UI_TEXT = {
       notFound: 'Piece Not Found',
       notFoundSub: 'This garment may have moved to another seasonal archive.',
       browseCollections: 'Browse Collections',
+      sizeGuideEyebrow: 'United States Women’s Sizing',
+      sizeGuideTitle: 'GUTTIANS Size Guide',
+      sizeCol: 'Size',
+      usCol: 'US',
+      bustCol: 'Bust (in)',
+      waistCol: 'Waist (in)',
+      hipCol: 'Hip (in)',
+      closeViewer: 'Close full-screen viewer',
+      openViewer: 'Open full-screen image viewer',
+      closeSizeGuide: 'Close size guide',
     },
     cart: {
       title: 'Shopping Bag',
@@ -550,6 +780,7 @@ export const UI_TEXT = {
       estimatedShipping: 'Estimated Standard Shipping',
       taxNote: 'Shipping options and final totals are confirmed at checkout.',
       proceedCheckout: 'Proceed to Checkout',
+      closeBag: 'Close shopping bag',
     },
     search: {
       placeholder: 'Search dresses, tailoring, silk, cashmere...',
@@ -561,6 +792,13 @@ export const UI_TEXT = {
       viewAll: 'View All Pieces',
       resultsFound: (n: number) => `${n} ${n === 1 ? 'result' : 'results'} found`,
       filterAll: 'Filter All Results',
+      suggestedList: [
+        { label: 'Silk Dress', query: 'Silk Dress' },
+        { label: 'Wool Coat', query: 'Wool Coat' },
+        { label: 'Cashmere', query: 'Cashmere' },
+        { label: 'Matching Sets', query: 'Matching Sets' },
+        { label: 'Eveningwear', query: 'Eveningwear' },
+      ],
     },
     collections: {
       wardrobe: 'GUTTIANS Wardrobe',
@@ -618,6 +856,7 @@ export const UI_TEXT = {
       agreeDistance: 'Distance Sales Agreement',
       agreeReturns: 'Cancellation, Return & Refund Policy',
       agreeTerms: 'Terms & Conditions',
+      andConnector: ' & ',
       agreeError: 'Please review and accept the Distance Sales Agreement and Return Policy before continuing.',
       submitting: 'Initializing PayTR Checkout...',
       continuePayment: 'Continue to Secure PayTR Payment',
@@ -631,6 +870,17 @@ export const UI_TEXT = {
       shipping: 'Shipping',
       total: 'Total (USD)',
       editShipping: 'Edit Shipping Details',
+      cancelledMsg: 'Payment was cancelled or did not complete. Your bag remains saved.',
+      invalidDiscount: 'Invalid discount code.',
+      validateError: 'Unable to validate code.',
+      sessionError: 'PayTR checkout session could not be created.',
+      networkError: 'Unable to communicate with PayTR checkout service.',
+      paytrNoticeTitle: 'Live Payment Processing Awaits PayTR Credentials',
+      paytrNoticePrefix: 'Configure',
+      paytrNoticeMiddle: 'in environment secrets and set your PayTR Bildirim URL to',
+      paytrNoticeSuffix: 'GUTTIANS never simulates unverified card transactions.',
+      paytrSecurePayment: 'PayTR Secure Payment',
+      orderRefPrefix: 'Order Reference',
     },
     footer: {
       desc: 'Contemporary luxury womenswear defined by architectural poise, quiet restraint, and timeless femininity.',
@@ -736,6 +986,16 @@ export const UI_TEXT = {
       notFound: 'Ürün Bulunamadı',
       notFoundSub: 'Bu parça başka bir sezon arşivine taşınmış olabilir.',
       browseCollections: 'Koleksiyonları İncele',
+      sizeGuideEyebrow: 'ABD Kadın Giyim Ölçüleri',
+      sizeGuideTitle: 'GUTTIANS Beden Rehberi',
+      sizeCol: 'Beden',
+      usCol: 'ABD',
+      bustCol: 'Göğüs (inç)',
+      waistCol: 'Bel (inç)',
+      hipCol: 'Kalça (inç)',
+      closeViewer: 'Tam ekran görüntüleyiciyi kapat',
+      openViewer: 'Görseli tam ekranda aç',
+      closeSizeGuide: 'Beden rehberini kapat',
     },
     cart: {
       title: 'Alışveriş Sepeti',
@@ -750,6 +1010,7 @@ export const UI_TEXT = {
       estimatedShipping: 'Tahmini Standart Kargo',
       taxNote: 'Kargo seçenekleri ve kesin toplam tutar ödeme adımında hesaplanır.',
       proceedCheckout: 'Ödeme Adımına Geç',
+      closeBag: 'Alışveriş sepetini kapat',
     },
     search: {
       placeholder: 'Elbise, ceket, ipek, kaşmir ara...',
@@ -761,6 +1022,13 @@ export const UI_TEXT = {
       viewAll: 'Tüm Ürünleri Gör',
       resultsFound: (n: number) => `${n} sonuç bulundu`,
       filterAll: 'Tüm Sonuçları Filtrele',
+      suggestedList: [
+        { label: 'İpek Elbise', query: 'Silk Dress' },
+        { label: 'Yün Kaban', query: 'Wool Coat' },
+        { label: 'Kaşmir', query: 'Cashmere' },
+        { label: 'Takımlar', query: 'Matching Sets' },
+        { label: 'Abiye & Gece', query: 'Eveningwear' },
+      ],
     },
     collections: {
       wardrobe: 'GUTTIANS Koleksiyonu',
@@ -818,6 +1086,7 @@ export const UI_TEXT = {
       agreeDistance: 'Mesafeli Satış Sözleşmesi',
       agreeReturns: 'İptal, İade ve Geri Ödeme Koşulları',
       agreeTerms: 'Satış ve Kullanım Politikalarını',
+      andConnector: ' ve ',
       agreeError: 'Lütfen devam etmeden önce Mesafeli Satış Sözleşmesi ve İade Koşullarını onaylayın.',
       submitting: 'PayTR Ödeme Ekranı Hazırlanıyor...',
       continuePayment: 'PayTR Güvenli Ödemeye Devam Et',
@@ -831,6 +1100,17 @@ export const UI_TEXT = {
       shipping: 'Kargo',
       total: 'Toplam (USD)',
       editShipping: 'Teslimat Bilgilerini Düzenle',
+      cancelledMsg: 'Ödeme iptal edildi veya tamamlanamadı. Sepetiniz korunmaktadır.',
+      invalidDiscount: 'Geçersiz indirim kodu.',
+      validateError: 'İndirim kodu doğrulanamadı.',
+      sessionError: 'PayTR ödeme oturumu başlatılamadı.',
+      networkError: 'PayTR ödeme servisiyle bağlantı kurulamadı.',
+      paytrNoticeTitle: 'Canlı Ödeme Altyapısı PayTR Bilgilerini Bekliyor',
+      paytrNoticePrefix: 'Ortam değişkenlerine',
+      paytrNoticeMiddle: 'anahtarlarını ekleyin ve PayTR Bildirim URL adresini şu şekilde tanımlayın:',
+      paytrNoticeSuffix: 'GUTTIANS doğrulanmamış hiçbir sahte kart işlemi simüle etmez.',
+      paytrSecurePayment: 'PayTR Güvenli Ödeme',
+      orderRefPrefix: 'Sipariş Referansı',
     },
     footer: {
       desc: 'Mimari zarafet, sade güç ve zamansız feminenliği bir araya getiren çağdaş lüks kadın giyim markası.',
@@ -872,3 +1152,429 @@ export const UI_TEXT = {
     },
   },
 } as const;
+
+export const ADMIN_TEXT = {
+  en: {
+    auth: {
+      portal: 'Protected Portal',
+      setupTitle: 'Claim Administration Studio',
+      loginTitle: 'Administration Sign In',
+      setupDesc:
+        'First-run setup: create your primary administrator credentials to lock and manage the GUTTIANS flagship.',
+      envDesc: 'Enter your configured environment administration passcode.',
+      loginDesc: 'Sign in with your administrator email and password.',
+      emailLabel: 'Administrator Email',
+      passcodeLabel: 'Passcode',
+      passwordLabel: 'Password (8+ characters)',
+      initBtn: 'Initialize & Enter Studio',
+      enterBtn: 'Enter Studio',
+      authFailed: 'Authentication failed.',
+      authNetwork: 'Unable to reach administration authentication service.',
+    },
+    header: {
+      eyebrow: 'GUTTIANS Administration Studio',
+      title: 'Flagship Management',
+      signOut: 'Sign Out',
+      loading: 'Loading administration data...',
+    },
+    tabs: {
+      overview: 'Overview',
+      products: 'Products',
+      catalog: 'Categories & Collections',
+      orders: 'Orders',
+      customers: 'Customers',
+      inventory: 'Inventory',
+      discounts: 'Discounts',
+      cms: 'Homepage & CMS',
+      newsletter: 'Newsletter & Inquiries',
+      settings: 'Store Settings',
+    },
+    toasts: {
+      imageUploaded: 'Image uploaded',
+      uploadFailed: 'Upload failed',
+      invalidPrice: 'Please enter a valid positive price (e.g. 48.99 or 48,99)',
+      productCreated: 'Product created',
+      productUpdated: 'Product updated',
+      saveProductError: 'Unable to save product',
+      productRemoved: 'Product removed',
+      orderUpdated: 'Order updated',
+      discountCreated: 'Discount code created',
+      homepageUpdated: 'Homepage CMS updated',
+      pageSaved: 'Page content saved',
+      settingsSaved: 'Store settings saved',
+      categoriesSaved: 'Categories saved',
+      collectionsSaved: 'Collections saved',
+      stockUpdated: (name: string) => `Stock updated for ${name}`,
+      exportFailed: 'Backup export failed',
+      exportSuccess: 'Full store backup downloaded',
+      exportNetwork: 'Unable to export backup',
+      restoreFailed: 'Backup restore failed',
+      restoreSuccess: (count: number) => `Backup restored (${count} products)`,
+      invalidJson: 'Invalid JSON backup file',
+    },
+    overview: {
+      revenue: 'Verified Revenue',
+      orders: 'Total Orders',
+      activePieces: 'Active Pieces',
+      subscribers: 'Subscribers',
+      paytrTitle: 'PayTR Payment Gateway Status (USD)',
+      paytrActiveDesc:
+        'PayTR iFrame checkout is active. Callback URL: https://www.guttians.com/api/checkout/paytr-callback',
+      paytrMissingDesc:
+        'Add PAYTR_MERCHANT_ID, PAYTR_MERCHANT_KEY, and PAYTR_MERCHANT_SALT in Secrets, and set PayTR Callback URL to https://www.guttians.com/api/checkout/paytr-callback.',
+      paytrActiveBadge: 'PayTR Active',
+      paytrMissingBadge: 'Awaiting PayTR Keys',
+      recentOrders: 'Recent Orders',
+      noOrders: 'No orders placed yet.',
+      lowStock: 'Low Stock Watchlist',
+      healthyStock: 'All pieces have healthy inventory.',
+      units: 'units',
+    },
+    products: {
+      title: 'Products',
+      addProduct: 'Add Product',
+      dbActiveTitle: 'Persistent Database Active (PostgreSQL) — Products and images are preserved',
+      dbTempTitle: 'Temporary Storage Mode (Local JSON) — Free Render restarts may reset local disk',
+      dbActiveDesc:
+        'All added products and images are stored permanently in PostgreSQL. You can also download a JSON backup anytime.',
+      dbTempDesc:
+        'Connect PostgreSQL (DATABASE_URL) on Render for persistent storage, or download a one-click JSON backup after edits.',
+      downloadBackup: 'Download Backup (JSON)',
+      restoreBackup: 'Restore Backup (JSON)',
+      editHeading: (name?: string) => `Edit ${name || ''}`.trim(),
+      newHeading: 'New Product',
+      cancel: 'Cancel',
+      nameLabel: 'Name *',
+      priceLabel: 'Price (USD) *',
+      pricePlaceholder: '48.99 or 48,99',
+      statusLabel: 'Status',
+      statusActive: 'Active',
+      statusDraft: 'Draft',
+      statusArchived: 'Archived',
+      categoryLabel: 'Category',
+      collectionLabel: 'Collection',
+      styleLabel: 'Style',
+      descriptionLabel: 'Description',
+      compositionLabel: 'Composition',
+      careLabel: 'Care Instructions',
+      sizesStockLabel: 'Available Sizes & Stock Quantities',
+      imagesLabel: 'Product Images',
+      uploading: 'Uploading...',
+      uploadImage: 'Upload Image',
+      newArrival: 'New Arrival',
+      featured: 'Featured',
+      bestseller: 'Bestseller',
+      saveProduct: 'Save Product',
+      colPiece: 'Piece',
+      colCategory: 'Category',
+      colPrice: 'Price',
+      colStock: 'Stock',
+      colStatus: 'Status',
+      colActions: 'Actions',
+      editBtn: 'Edit',
+      deleteBtn: 'Delete',
+    },
+    catalog: {
+      categories: 'Categories',
+      saveCategories: 'Save Categories',
+      collections: 'Collections',
+      saveCollections: 'Save Collections',
+    },
+    orders: {
+      title: 'Orders',
+      empty: 'No orders recorded yet. Real customer orders appear here after checkout.',
+      paymentPrefix: 'Payment:',
+      statuses: {
+        pending: 'Pending',
+        processing: 'Processing',
+        shipped: 'Shipped',
+        delivered: 'Delivered',
+        cancelled: 'Cancelled',
+      },
+      paymentStatuses: {
+        pending: 'Pending',
+        unpaid: 'Unpaid',
+        paid: 'Paid',
+        failed: 'Failed',
+        refunded: 'Refunded',
+      },
+    },
+    customers: {
+      title: 'Registered Clients',
+      empty: 'Registered client accounts will appear here.',
+      colName: 'Name',
+      colEmail: 'Email',
+      colJoined: 'Joined',
+    },
+    inventory: {
+      title: 'Inventory Matrix',
+      colProduct: 'Product',
+      colAction: 'Action',
+      save: 'Save',
+    },
+    discounts: {
+      title: 'Discounts',
+      code: 'Code',
+      type: 'Type',
+      typePercent: 'Percentage (%)',
+      typeFixed: 'Fixed ($ USD)',
+      value: 'Value',
+      note: 'Note',
+      notePlaceholder: 'Private client offer',
+      create: 'Create',
+      empty: 'No active discount codes created.',
+      offSuffix: 'off',
+      active: 'Active',
+      paused: 'Paused',
+    },
+    cms: {
+      homepageTitle: 'Homepage Banners & Copy',
+      publishHomepage: 'Publish Homepage',
+      heroSlide: 'Hero Slide',
+      headlinePlaceholder: 'Headline',
+      subheadingPlaceholder: 'Subheading',
+      imagePlaceholder: 'Image URL',
+      campaignBanner: 'Campaign Banner',
+      pagesTitle: 'Story & Policy Pages',
+      savePage: 'Save Page',
+    },
+    newsletter: {
+      subscribersTitle: 'Newsletter Subscribers',
+      downloadCsv: 'Download CSV',
+      noSubscribers: 'No subscribers yet.',
+      inquiriesTitle: 'Client Inquiries',
+      noInquiries: 'No messages received yet.',
+      statusNew: 'New',
+      statusReviewed: 'Reviewed',
+    },
+    settings: {
+      title: 'Store & Corporate Settings',
+      companyName: 'Official Company / Legal Title',
+      taxOfficeId: 'Tax Office & Tax ID',
+      taxOfficePlaceholder: 'Tax Office',
+      taxNumberPlaceholder: 'Tax Number',
+      careEmail: 'Client Care Email',
+      phoneNumbers: 'Phone Numbers',
+      operatingHours: 'Operating Hours',
+      pressEmail: 'Press Email',
+      standardShipping: 'US Standard Shipping ($ USD)',
+      expressShipping: 'US Express Shipping ($ USD)',
+      registeredAddress: 'Registered Address',
+      saveSettings: 'Save Store Settings',
+    },
+  },
+  tr: {
+    auth: {
+      portal: 'Korumalı Yönetim Portalı',
+      setupTitle: 'Yönetim Stüdyosunu Oluştur',
+      loginTitle: 'Yönetici Girişi',
+      setupDesc:
+        'İlk kurulum: GUTTIANS mağazasını kilitlemek ve yönetmek için ana yönetici giriş bilgilerinizi belirleyin.',
+      envDesc: 'Ortam değişkenlerinde tanımlı yönetici erişim şifresini girin.',
+      loginDesc: 'Yönetici e-posta adresiniz ve şifrenizle oturum açın.',
+      emailLabel: 'Yönetici E-Postası',
+      passcodeLabel: 'Erişim Şifresi',
+      passwordLabel: 'Şifre (En az 8 karakter)',
+      initBtn: 'Kurulumu Tamamla ve Stüdyoya Gir',
+      enterBtn: 'Stüdyoya Gir',
+      authFailed: 'Kimlik doğrulama başarısız oldu.',
+      authNetwork: 'Yönetici kimlik doğrulama servisine ulaşılamıyor.',
+    },
+    header: {
+      eyebrow: 'GUTTIANS Yönetim Stüdyosu',
+      title: 'Mağaza Yönetimi',
+      signOut: 'Çıkış Yap',
+      loading: 'Yönetim verileri yükleniyor...',
+    },
+    tabs: {
+      overview: 'Genel Bakış',
+      products: 'Ürünler',
+      catalog: 'Kategoriler & Koleksiyonlar',
+      orders: 'Siparişler',
+      customers: 'Müşteriler',
+      inventory: 'Stok Matrisi',
+      discounts: 'İndirim Kodları',
+      cms: 'Ana Sayfa & İçerik',
+      newsletter: 'Bülten & Mesajlar',
+      settings: 'Mağaza Ayarları',
+    },
+    toasts: {
+      imageUploaded: 'Görsel yüklendi',
+      uploadFailed: 'Görsel yükleme başarısız',
+      invalidPrice: 'Lütfen geçerli bir pozitif fiyat girin (örn. 48.99 veya 48,99)',
+      productCreated: 'Ürün oluşturuldu',
+      productUpdated: 'Ürün güncellendi',
+      saveProductError: 'Ürün kaydedilemedi',
+      productRemoved: 'Ürün silindi',
+      orderUpdated: 'Sipariş güncellendi',
+      discountCreated: 'İndirim kodu oluşturuldu',
+      homepageUpdated: 'Ana sayfa içeriği yayınlandı',
+      pageSaved: 'Sayfa içeriği kaydedildi',
+      settingsSaved: 'Mağaza ayarları kaydedildi',
+      categoriesSaved: 'Kategoriler kaydedildi',
+      collectionsSaved: 'Koleksiyonlar kaydedildi',
+      stockUpdated: (name: string) => `${name} için stok güncellendi`,
+      exportFailed: 'Yedek dışa aktarma başarısız',
+      exportSuccess: 'Tam mağaza yedeği indirildi',
+      exportNetwork: 'Yedek indirilemedi',
+      restoreFailed: 'Yedek geri yükleme başarısız',
+      restoreSuccess: (count: number) => `Yedek geri yüklendi (${count} ürün)`,
+      invalidJson: 'Geçersiz JSON yedek dosyası',
+    },
+    overview: {
+      revenue: 'Doğrulanmış Gelir',
+      orders: 'Toplam Sipariş',
+      activePieces: 'Aktif Ürünler',
+      subscribers: 'Bülten Aboneleri',
+      paytrTitle: 'PayTR Ödeme Altyapısı Durumu (USD)',
+      paytrActiveDesc:
+        'PayTR iFrame ödeme sistemi aktif. Bildirim URL: https://www.guttians.com/api/checkout/paytr-callback',
+      paytrMissingDesc:
+        'Render ortam değişkenlerine PAYTR_MERCHANT_ID, PAYTR_MERCHANT_KEY ve PAYTR_MERCHANT_SALT ekleyin ve PayTR Bildirim URL adresini https://www.guttians.com/api/checkout/paytr-callback yapın.',
+      paytrActiveBadge: 'PayTR Aktif',
+      paytrMissingBadge: 'PayTR Anahtarları Bekleniyor',
+      recentOrders: 'Son Siparişler',
+      noOrders: 'Henüz sipariş alınmadı.',
+      lowStock: 'Kritik Stok Takibi',
+      healthyStock: 'Tüm ürünlerin stok seviyeleri yeterli.',
+      units: 'adet',
+    },
+    products: {
+      title: 'Ürünler',
+      addProduct: 'Yeni Ürün Ekle',
+      dbActiveTitle: 'Kalıcı Veritabanı Aktif (PostgreSQL) — Ürünler ve görseller silinmez',
+      dbTempTitle: 'Geçici Depolama Modu (Yerel JSON) — Sunucu yeniden başlatmada sıfırlanabilir',
+      dbActiveDesc:
+        'Eklediğiniz tüm ürünler ve görseller veritabanında kalıcı olarak saklanmaktadır. İsterseniz JSON yedeği de alabilirsiniz.',
+      dbTempDesc:
+        'Kalıcı koruma için Render’da PostgreSQL (DATABASE_URL) bağlayabilir veya her değişiklikten sonra Yedek İndir (JSON) alabilirsiniz.',
+      downloadBackup: 'Yedek İndir (JSON)',
+      restoreBackup: 'Yedek Yükle (JSON)',
+      editHeading: (name?: string) => `Düzenle: ${name || ''}`.trim(),
+      newHeading: 'Yeni Ürün Oluştur',
+      cancel: 'İptal',
+      nameLabel: 'Ürün Adı *',
+      priceLabel: 'Fiyat (USD) *',
+      pricePlaceholder: '48.99 veya 48,99',
+      statusLabel: 'Durum',
+      statusActive: 'Aktif',
+      statusDraft: 'Taslak',
+      statusArchived: 'Arşivlenmiş',
+      categoryLabel: 'Kategori',
+      collectionLabel: 'Koleksiyon',
+      styleLabel: 'Stil',
+      descriptionLabel: 'Ürün Açıklaması',
+      compositionLabel: 'Kumaş / İçerik',
+      careLabel: 'Bakım Talimatları',
+      sizesStockLabel: 'Mevcut Bedenler ve Stok Adetleri',
+      imagesLabel: 'Ürün Görselleri',
+      uploading: 'Yükleniyor...',
+      uploadImage: 'Görsel Yükle',
+      newArrival: 'Yeni Gelenler',
+      featured: 'Öne Çıkan',
+      bestseller: 'Çok Satan',
+      saveProduct: 'Ürünü Kaydet',
+      colPiece: 'Ürün',
+      colCategory: 'Kategori',
+      colPrice: 'Fiyat',
+      colStock: 'Stok',
+      colStatus: 'Durum',
+      colActions: 'İşlemler',
+      editBtn: 'Düzenle',
+      deleteBtn: 'Sil',
+    },
+    catalog: {
+      categories: 'Kategoriler',
+      saveCategories: 'Kategorileri Kaydet',
+      collections: 'Koleksiyonlar',
+      saveCollections: 'Koleksiyonları Kaydet',
+    },
+    orders: {
+      title: 'Siparişler',
+      empty: 'Henüz kayıtlı sipariş yok. Gerçek müşteri siparişleri ödeme sonrası burada listelenir.',
+      paymentPrefix: 'Ödeme:',
+      statuses: {
+        pending: 'Beklemede',
+        processing: 'Hazırlanıyor',
+        shipped: 'Kargoya Verildi',
+        delivered: 'Teslim Edildi',
+        cancelled: 'İptal Edildi',
+      },
+      paymentStatuses: {
+        pending: 'Bekliyor',
+        unpaid: 'Ödenmedi',
+        paid: 'Ödendi',
+        failed: 'Başarısız',
+        refunded: 'İade Edildi',
+      },
+    },
+    customers: {
+      title: 'Kayıtlı Müşteriler',
+      empty: 'Kayıtlı müşteri hesapları burada görünecektir.',
+      colName: 'Ad Soyad',
+      colEmail: 'E-posta',
+      colJoined: 'Kayıt Tarihi',
+    },
+    inventory: {
+      title: 'Stok Matrisi',
+      colProduct: 'Ürün',
+      colAction: 'İşlem',
+      save: 'Kaydet',
+    },
+    discounts: {
+      title: 'İndirim Kodları',
+      code: 'Kod',
+      type: 'Tür',
+      typePercent: 'Yüzde (%)',
+      typeFixed: 'Sabit Tutar ($ USD)',
+      value: 'Değer',
+      note: 'Açıklama',
+      notePlaceholder: 'Özel müşteri indirimi',
+      create: 'Oluştur',
+      empty: 'Henüz aktif indirim kodu oluşturulmadı.',
+      offSuffix: 'indirim',
+      active: 'Aktif',
+      paused: 'Duraklatıldı',
+    },
+    cms: {
+      homepageTitle: 'Ana Sayfa Banner ve Metinleri',
+      publishHomepage: 'Ana Sayfayı Yayınla',
+      heroSlide: 'Ana Slayt',
+      headlinePlaceholder: 'Ana Başlık',
+      subheadingPlaceholder: 'Alt Başlık',
+      imagePlaceholder: 'Görsel URL Adresi',
+      campaignBanner: 'Kampanya Bannerı',
+      pagesTitle: 'Hikâye ve Politika Sayfaları',
+      savePage: 'Sayfayı Kaydet',
+    },
+    newsletter: {
+      subscribersTitle: 'Bülten Aboneleri',
+      downloadCsv: 'CSV İndir',
+      noSubscribers: 'Henüz bülten abonesi yok.',
+      inquiriesTitle: 'Müşteri Mesajları',
+      noInquiries: 'Henüz gelen müşteri mesajı yok.',
+      statusNew: 'Yeni',
+      statusReviewed: 'İncelendi',
+    },
+    settings: {
+      title: 'Mağaza ve Kurumsal Ayarlar',
+      companyName: 'Resmi Firma / Ticari Ünvan',
+      taxOfficeId: 'Vergi Dairesi ve Vergi No',
+      taxOfficePlaceholder: 'Vergi Dairesi',
+      taxNumberPlaceholder: 'Vergi Numarası',
+      careEmail: 'Müşteri Hizmetleri E-Postası',
+      phoneNumbers: 'Telefon Numaraları',
+      operatingHours: 'Çalışma Saatleri',
+      pressEmail: 'Basın İletişim E-Postası',
+      standardShipping: 'ABD Standart Kargo ($ USD)',
+      expressShipping: 'ABD Express Kargo ($ USD)',
+      registeredAddress: 'Resmi Şirket Adresi',
+      saveSettings: 'Mağaza Ayarlarını Kaydet',
+    },
+  },
+} as const;
+
+export function getAdminText(lang: Language) {
+  return lang === 'tr' ? ADMIN_TEXT.tr : ADMIN_TEXT.en;
+}
+

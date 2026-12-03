@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { EditorialImage, formatUSD } from './EditorialImage';
-import { localizeCategory, UI_TEXT } from '../i18n';
-
-const SUGGESTED_TERMS = ['Silk Dress', 'Wool Coat', 'Cashmere', 'Matching Sets', 'Eveningwear'];
+import { EditorialImage } from './EditorialImage';
+import { getUiText, localizeCategory, localizeColor, localizeProduct, localizeStyle } from '../i18n';
 
 export function SearchOverlay() {
   const {
@@ -17,11 +15,12 @@ export function SearchOverlay() {
     addRecentSearch,
     navigate,
     lang,
+    formatPrice,
   } = useStore();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const prefersReduced = useReducedMotion();
-  const t = UI_TEXT[lang].search;
+  const t = getUiText(lang).search;
 
   useEffect(() => {
     if (searchOpen) {
@@ -40,23 +39,30 @@ export function SearchOverlay() {
   }, [searchOpen, setSearchOpen]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const locale = lang === 'tr' ? 'tr-TR' : lang || 'en-US';
+    const q = query.trim().toLocaleLowerCase(locale);
     if (!q) return [];
-    return products.filter((p) => {
+    return products.filter((raw) => {
+      const p = localizeProduct(raw, lang);
       const hay = [
         p.name,
+        raw.name,
         p.category,
+        localizeCategory(p.category, lang),
         p.subcategory,
+        localizeCategory(p.subcategory, lang),
         p.collection,
         p.style,
+        localizeStyle(p.style, lang),
+        ...p.colors.map((c) => localizeColor(c.name, lang)),
         p.description,
         ...p.tags,
       ]
         .join(' ')
-        .toLowerCase();
+        .toLocaleLowerCase(locale);
       return hay.includes(q);
     });
-  }, [query, products]);
+  }, [query, products, lang]);
 
   const selectTerm = (term: string) => {
     setQuery(term);
@@ -85,16 +91,16 @@ export function SearchOverlay() {
           animate={{ opacity: 1 }}
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
           transition={{ duration: 0.24 }}
-          className="fixed inset-0 z-50 bg-[#F5F2EC]/98 backdrop-blur-md text-[#171717] overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[var(--g-canvas)]/98 backdrop-blur-md text-[var(--g-text)] overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Search GUTTIANS"
         >
           <div className="max-w-[1200px] mx-auto px-6 md:px-10 py-8">
             {/* Top Bar */}
-            <div className="flex items-center justify-between pb-6 border-b border-[#171717]/15">
+            <div className="flex items-center justify-between pb-6 border-b border-[var(--g-border)]">
               <div className="flex items-center gap-4 flex-1">
-                <Search className="w-5 h-5 text-[#A99A88] shrink-0" strokeWidth={1.5} />
+                <Search className="w-5 h-5 text-[var(--g-text-muted)] shrink-0" strokeWidth={1.5} />
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -108,7 +114,7 @@ export function SearchOverlay() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t.placeholder}
-                    className="w-full bg-transparent font-editorial text-2xl md:text-4xl text-[#171717] placeholder:text-[#34312E]/35 focus:outline-none"
+                    className="w-full bg-transparent font-editorial text-2xl md:text-4xl text-[var(--g-text)] placeholder:text-[var(--g-text-muted)]/60 focus:outline-none"
                   />
                 </form>
               </div>
@@ -128,7 +134,7 @@ export function SearchOverlay() {
                 <div className="md:col-span-4 space-y-8">
                   {recentSearches.length > 0 && (
                     <div>
-                      <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--g-text-muted)] mb-3">
                         {t.recent}
                       </p>
                       <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -137,7 +143,7 @@ export function SearchOverlay() {
                             key={term}
                             type="button"
                             onClick={() => selectTerm(term)}
-                            className="text-sm text-[#34312E] hover:text-[#171717] underline underline-offset-4 cursor-pointer"
+                            className="text-sm text-[var(--g-text-secondary)] hover:text-[var(--g-text)] underline underline-offset-4 cursor-pointer"
                           >
                             {term}
                           </button>
@@ -147,18 +153,18 @@ export function SearchOverlay() {
                   )}
 
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-3">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--g-text-muted)] mb-3">
                       {t.suggested}
                     </p>
                     <ul className="space-y-2">
-                      {SUGGESTED_TERMS.map((term) => (
-                        <li key={term}>
+                      {t.suggestedList.map((item) => (
+                        <li key={item.query}>
                           <button
                             type="button"
-                            onClick={() => selectTerm(term)}
-                            className="text-base text-[#171717] hover:translate-x-1 transition-transform cursor-pointer flex items-center gap-2"
+                            onClick={() => selectTerm(item.query)}
+                            className="text-base text-[var(--g-text)] hover:translate-x-1 transition-transform cursor-pointer flex items-center gap-2"
                           >
-                            <span>{term}</span>
+                            <span>{item.label}</span>
                             <ArrowRight className="w-3.5 h-3.5 opacity-50" />
                           </button>
                         </li>
@@ -168,7 +174,7 @@ export function SearchOverlay() {
                 </div>
 
                 <div className="md:col-span-8">
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-[#A99A88] mb-4">
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--g-text-muted)] mb-4">
                     {t.popularCategories}
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -188,7 +194,7 @@ export function SearchOverlay() {
                           aspectClassName="aspect-[4/3]"
                           imgClassName="group-hover:scale-105"
                         />
-                        <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[#171717]">
+                        <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[var(--g-text)]">
                           {localizeCategory(cat.name, lang)}
                         </p>
                       </button>
@@ -198,15 +204,15 @@ export function SearchOverlay() {
               </div>
             ) : results.length === 0 ? (
               <div className="py-20 text-center max-w-md mx-auto">
-                <h3 className="font-editorial text-3xl text-[#171717] mb-3">{t.noMatch(query)}</h3>
-                <p className="text-sm text-[#34312E]/75 mb-8">{t.noMatchDesc}</p>
+                <h3 className="font-editorial text-3xl text-[var(--g-text)] mb-3">{t.noMatch(query)}</h3>
+                <p className="text-sm text-[var(--g-text-muted)] mb-8">{t.noMatchDesc}</p>
                 <button
                   type="button"
                   onClick={() => {
                     setSearchOpen(false);
                     navigate('/collections');
                   }}
-                  className="px-7 py-3 bg-[#171717] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] cursor-pointer"
+                  className="px-7 py-3 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-xs uppercase tracking-[0.18em] cursor-pointer"
                 >
                   {t.viewAll}
                 </button>
@@ -214,38 +220,41 @@ export function SearchOverlay() {
             ) : (
               <div className="py-8">
                 <div className="flex items-center justify-between mb-6">
-                  <p className="text-xs uppercase tracking-[0.16em] text-[#34312E]/70 tabular-nums">
+                  <p className="text-xs uppercase tracking-[0.16em] text-[var(--g-text-muted)] tabular-nums">
                     {t.resultsFound(results.length)}
                   </p>
                   <button
                     type="button"
                     onClick={openSearchResultsPage}
-                    className="text-xs uppercase tracking-[0.16em] text-[#171717] underline underline-offset-4 cursor-pointer"
+                    className="text-xs uppercase tracking-[0.16em] text-[var(--g-text)] underline underline-offset-4 cursor-pointer"
                   >
                     {t.filterAll}
                   </button>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
-                  {results.slice(0, 8).map((prod) => (
-                    <button
-                      key={prod.id}
-                      type="button"
-                      onClick={() => openProduct(prod.slug)}
-                      className="group text-left cursor-pointer"
-                    >
-                      <EditorialImage
-                        src={prod.images[0]}
-                        alt={prod.name}
-                        aspectClassName="aspect-[3/4]"
-                        imgClassName="group-hover:scale-105"
-                      />
-                      <p className="mt-2.5 text-sm font-medium text-[#171717]">{prod.name}</p>
-                      <p className="text-xs text-[#34312E]/70 tabular-nums mt-0.5">
-                        {formatUSD(prod.price)}
-                      </p>
-                    </button>
-                  ))}
+                  {results.slice(0, 8).map((raw) => {
+                    const prod = localizeProduct(raw, lang);
+                    return (
+                      <button
+                        key={prod.id}
+                        type="button"
+                        onClick={() => openProduct(prod.slug)}
+                        className="group text-left cursor-pointer"
+                      >
+                        <EditorialImage
+                          src={prod.images[0]}
+                          alt={prod.name}
+                          aspectClassName="aspect-[3/4]"
+                          imgClassName="group-hover:scale-105"
+                        />
+                        <p className="mt-2.5 text-sm font-medium text-[var(--g-text)]">{prod.name}</p>
+                        <p className="text-xs text-[var(--g-text-muted)] tabular-nums mt-0.5">
+                          {formatPrice(prod.price)}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Eye, Heart } from 'lucide-react';
+import { ArrowLeftRight, Eye, Heart } from 'lucide-react';
 import type { Product, SizeCode } from '../types';
 import { useStore } from '../context/StoreContext';
-import { EditorialImage, formatUSD } from './EditorialImage';
-import { localizeCategory, UI_TEXT } from '../i18n';
+import { EditorialImage } from './EditorialImage';
+import { getGlobalUiString, getUiText, localizeCategory, localizeColor, localizeProduct } from '../i18n';
 
 interface ProductCardProps {
   product: Product;
@@ -12,16 +12,30 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
-  const { navigate, isWishlisted, toggleWishlist, addToCart, setQuickViewProduct, lang } = useStore();
-  const t = UI_TEXT[lang].product;
+  const {
+    navigate,
+    isWishlisted,
+    toggleWishlist,
+    compareIds,
+    toggleCompare,
+    addToCart,
+    setQuickViewProduct,
+    lang,
+    formatPrice,
+  } = useStore();
+  const t = getUiText(lang).product;
+  const localized = localizeProduct(product, lang);
   const [hovered, setHovered] = useState(false);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const prefersReduced = useReducedMotion();
 
   const wishlisted = isWishlisted(product.id);
+  const compared = compareIds.includes(product.id);
   const activeColor = product.colors[selectedColorIdx]?.name || product.colors[0]?.name || 'Default';
   const defaultSize: SizeCode = product.sizes.includes('S') ? 'S' : product.sizes[0] || 'M';
+  const primaryImage = product.images[0] || '';
+  const focal = product.imageFocalPoints?.[primaryImage] || 'center';
 
   return (
     <motion.article
@@ -37,7 +51,10 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       className="group flex flex-col"
     >
       {/* Image Stage */}
-      <div className="relative overflow-hidden bg-[#E8E1D7]">
+      <div
+        className="relative overflow-hidden bg-[var(--g-surface)]"
+        style={{ borderRadius: 'var(--g-card-radius)' }}
+      >
         <a
           href={`/products/${product.slug}`}
           onClick={(e) => {
@@ -47,40 +64,60 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           className="block"
         >
           <EditorialImage
-            src={product.images[0]}
+            src={primaryImage}
             secondarySrc={product.images[1]}
-            alt={product.name}
+            alt={localized.name}
             hovered={hovered}
+            focalPoint={focal}
             aspectClassName="aspect-[3/4]"
           />
         </a>
 
-        {/* Top Row: Subtle unboxed label + Wishlist toggle */}
+        {/* Top Row: Subtle label + Wishlist & Compare toggles */}
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between pointer-events-none">
           {product.isNewArrival ? (
-            <span className="text-[10px] uppercase tracking-[0.2em] text-[#171717] bg-[#F5F2EC]/90 px-2 py-0.5">
+            <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--g-text)] bg-[var(--g-canvas)]/90 px-2 py-0.5 border border-[var(--g-border)]">
               {t.newArrivalBadge}
             </span>
           ) : (
             <span />
           )}
 
-          <motion.button
-            type="button"
-            whileTap={prefersReduced ? undefined : { scale: 0.86 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleWishlist(product.id);
-            }}
-            aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-            className="pointer-events-auto w-9 h-9 flex items-center justify-center bg-[#F5F2EC]/85 hover:bg-[#F5F2EC] text-[#171717] transition-colors cursor-pointer"
-          >
-            <Heart
-              className="w-4 h-4"
-              strokeWidth={1.4}
-              fill={wishlisted ? '#171717' : 'none'}
-            />
-          </motion.button>
+          <div className="pointer-events-auto flex flex-col gap-1.5">
+            <motion.button
+              type="button"
+              whileTap={prefersReduced ? undefined : { scale: 0.86 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleWishlist(product.id);
+              }}
+              aria-label={wishlisted ? `Remove ${localized.name} from wishlist` : `Save ${localized.name} to wishlist`}
+              className="w-9 h-9 flex items-center justify-center bg-[var(--g-canvas)]/90 hover:bg-[var(--g-canvas)] text-[var(--g-text)] border border-[var(--g-border)] transition-colors cursor-pointer"
+            >
+              <Heart
+                className="w-4 h-4"
+                strokeWidth={1.4}
+                fill={wishlisted ? 'currentColor' : 'none'}
+              />
+            </motion.button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleCompare(product.id);
+              }}
+              aria-label={getGlobalUiString(lang, 'compare')}
+              title={getGlobalUiString(lang, 'compare')}
+              className={`w-9 h-9 flex items-center justify-center border transition-colors cursor-pointer ${
+                compared
+                  ? 'bg-[var(--g-accent)] text-[var(--g-accent-text)] border-[var(--g-accent)]'
+                  : 'bg-[var(--g-canvas)]/90 hover:bg-[var(--g-canvas)] text-[var(--g-text)] border-[var(--g-border)]'
+              }`}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" strokeWidth={1.4} />
+            </button>
+          </div>
         </div>
 
         {/* Bottom Hover Action Bar */}
@@ -92,8 +129,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           }`}
         >
           {sizePickerOpen ? (
-            <div className="bg-[#F5F2EC]/95 backdrop-blur-sm p-2.5 border border-[#171717]/10">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-[#34312E] mb-2 text-center">
+            <div className="bg-[var(--g-canvas)]/95 backdrop-blur-sm p-2.5 border border-[var(--g-border)]">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--g-text-secondary)] mb-2 text-center">
                 {t.selectSize}
               </p>
               <div className="grid grid-cols-3 gap-1.5">
@@ -111,8 +148,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                       }}
                       className={`py-1.5 text-[11px] tracking-[0.12em] border transition-colors ${
                         inStock
-                          ? 'border-[#171717]/20 text-[#171717] hover:bg-[#171717] hover:text-[#F5F2EC] cursor-pointer'
-                          : 'border-[#171717]/10 text-[#34312E]/30 line-through cursor-not-allowed'
+                          ? 'border-[var(--g-border)] text-[var(--g-text)] hover:bg-[var(--g-accent)] hover:text-[var(--g-accent-text)] cursor-pointer'
+                          : 'border-[var(--g-border)] text-[var(--g-text-muted)] line-through opacity-50 cursor-not-allowed'
                       }`}
                     >
                       {size}
@@ -133,7 +170,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                     addToCart(product, defaultSize, activeColor, 1);
                   }
                 }}
-                className="col-span-4 py-2.5 bg-[#171717]/95 hover:bg-[#171717] text-[#F5F2EC] text-[11px] uppercase tracking-[0.16em] transition-colors cursor-pointer whitespace-nowrap"
+                className="col-span-4 py-2.5 bg-[var(--g-accent)] hover:opacity-90 text-[var(--g-accent-text)] text-[11px] uppercase tracking-[0.16em] transition-opacity cursor-pointer whitespace-nowrap"
               >
                 {t.quickAdd}
               </button>
@@ -143,8 +180,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                   e.stopPropagation();
                   setQuickViewProduct(product);
                 }}
-                aria-label={`Quick view ${product.name}`}
-                className="col-span-1 py-2.5 bg-[#F5F2EC]/95 hover:bg-[#FFFFFF] text-[#171717] flex items-center justify-center transition-colors cursor-pointer"
+                aria-label={`Quick view ${localized.name}`}
+                className="col-span-1 py-2.5 bg-[var(--g-canvas)]/95 hover:bg-[var(--g-canvas)] text-[var(--g-text)] border border-[var(--g-border)] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
@@ -162,18 +199,25 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               e.preventDefault();
               navigate(`/products/${product.slug}`);
             }}
-            className="text-sm font-medium text-[#171717] hover:opacity-75 transition-opacity leading-snug"
+            className="text-sm font-medium text-[var(--g-text)] hover:opacity-75 transition-opacity leading-snug"
           >
-            {product.name}
+            {localized.name}
           </a>
-          <span className="text-sm text-[#34312E] tabular-nums shrink-0">
-            {formatUSD(product.price)}
-          </span>
+          <div className="text-right shrink-0">
+            <span className="text-sm text-[var(--g-text)] tabular-nums">
+              {formatPrice(product.price)}
+            </span>
+            {product.compareAtPrice && product.compareAtPrice > product.price && (
+              <span className="block text-[11px] text-[var(--g-text-muted)] line-through tabular-nums">
+                {formatPrice(product.compareAtPrice)}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="mt-1 flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#34312E]/70">
-            {localizeCategory(product.category, lang)} · {activeColor}
+          <span className="text-[11px] text-[var(--g-text-muted)]">
+            {localizeCategory(product.category, lang)} · {localizeColor(activeColor, lang)}
           </span>
 
           {/* Color Swatches */}
@@ -188,8 +232,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                   title={c.name}
                   className={`w-3.5 h-3.5 rounded-full border transition-transform cursor-pointer ${
                     selectedColorIdx === i
-                      ? 'border-[#171717] scale-110 ring-1 ring-[#171717] ring-offset-1 ring-offset-[#F5F2EC]'
-                      : 'border-[#34312E]/30 hover:scale-105'
+                      ? 'border-[var(--g-text)] scale-110 ring-1 ring-[var(--g-text)] ring-offset-1 ring-offset-[var(--g-canvas)]'
+                      : 'border-[var(--g-border)] hover:scale-105'
                   }`}
                   style={{ backgroundColor: c.hex }}
                 />
@@ -203,14 +247,14 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           <button
             type="button"
             onClick={() => setQuickViewProduct(product)}
-            className="flex-1 py-2 border border-[#171717]/25 text-[11px] uppercase tracking-[0.14em] text-[#171717]"
+            className="flex-1 py-2 border border-[var(--g-border)] text-[11px] uppercase tracking-[0.14em] text-[var(--g-text)]"
           >
             {t.quickView}
           </button>
           <button
             type="button"
             onClick={() => addToCart(product, defaultSize, activeColor, 1)}
-            className="flex-1 py-2 bg-[#171717] text-[#F5F2EC] text-[11px] uppercase tracking-[0.14em]"
+            className="flex-1 py-2 bg-[var(--g-accent)] text-[var(--g-accent-text)] text-[11px] uppercase tracking-[0.14em]"
           >
             {t.quickAdd}
           </button>
